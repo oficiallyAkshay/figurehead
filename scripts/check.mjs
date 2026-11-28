@@ -16,6 +16,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { labels } from "./components/labels.mjs";
+import { TOP_COMMON, TOP_FAN, TOP_BEFORE_AFTER, THEMES, FIELDS } from "./spec-fields.mjs";
 import { ICONS as defaultIcons } from "./icons.mjs";
 import defaultWidths from "./widths.mjs";
 
@@ -81,15 +82,7 @@ function measureLabel(faces, faceKey, text) {
 
 const KIND_VALUES = ["fan", "before-after"];
 const STYLE_VALUES = ["flat", "chart", "window"];
-const THEME_VALUES = ["navy", "sea", "ochre", "plum"];
 const DELIVERABLE_KIND_VALUES = ["document", "table"];
-
-// Top-level fields every spec may carry, plus the fields specific to each kind.
-// "heading" on deliverable is a documented field (the seed renderer reads
-// `d.heading ?? d.label`; examples/tidy-inbox's committed spec uses it).
-const TOP_COMMON = ["kind", "style", "title", "headline", "subhead", "scene"];
-const FAN_FIELDS = ["source", "sources", "hub", "handled", "more", "deliverable", "aside"];
-const BEFORE_AFTER_FIELDS = ["before", "by", "after"];
 
 function checkSpecShape(spec) {
   const F = mkF("spec/shape");
@@ -136,7 +129,7 @@ function checkSpecShape(spec) {
 
   // When kind itself is missing or invalid, fall back to fan's field set: fan is the
   // default shape the renderer draws when kind is absent.
-  const kindFields = spec.kind === "before-after" ? BEFORE_AFTER_FIELDS : FAN_FIELDS;
+  const kindFields = spec.kind === "before-after" ? TOP_BEFORE_AFTER : TOP_FAN;
   const allowedTop = new Set([...TOP_COMMON, ...kindFields]);
   for (const key of Object.keys(spec)) {
     if (!allowedTop.has(key)) {
@@ -188,12 +181,12 @@ function checkSpecShape(spec) {
     if (spec.before === undefined) {
       fail('A before-after spec needs "before".', 'Add a "before" object with "label" and "problems".');
     } else {
-      checkItem(spec.before, '"before"', ["label", "problems"], ["label", "problems"]);
+      checkItem(spec.before, '"before"', FIELDS.before, ["label", "problems"]);
       if (isPlainObject(spec.before) && spec.before.problems !== undefined) {
         if (!Array.isArray(spec.before.problems) || !spec.before.problems.length) {
           fail('"before.problems" must be a non-empty array.', 'Give "before.problems" at least one item.');
         } else {
-          spec.before.problems.forEach((p, i) => checkItem(p, `"before.problems[${i}]"`, ["label", "at"], ["label", "at"]));
+          spec.before.problems.forEach((p, i) => checkItem(p, `"before.problems[${i}]"`, FIELDS.problem, ["label", "at"]));
           checkSharedAt(spec.before.problems, "before.problems");
         }
       }
@@ -201,17 +194,17 @@ function checkSpecShape(spec) {
     if (spec.by === undefined) {
       fail('A before-after spec needs "by".', 'Add a "by" object with "label" and "icon".');
     } else {
-      checkItem(spec.by, '"by"', ["label", "icon", "with"], ["label", "icon"]);
+      checkItem(spec.by, '"by"', FIELDS.by, ["label", "icon"]);
     }
     if (spec.after === undefined) {
       fail('A before-after spec needs "after".', 'Add an "after" object with "label" and "parts".');
     } else {
-      checkItem(spec.after, '"after"', ["label", "parts", "backing"], ["label", "parts"]);
+      checkItem(spec.after, '"after"', FIELDS.after, ["label", "parts"]);
       if (isPlainObject(spec.after) && spec.after.parts !== undefined) {
         if (!Array.isArray(spec.after.parts) || !spec.after.parts.length) {
           fail('"after.parts" must be a non-empty array.', 'Give "after.parts" at least one item.');
         } else {
-          spec.after.parts.forEach((p, i) => checkItem(p, `"after.parts[${i}]"`, ["label", "at"], ["label", "at"]));
+          spec.after.parts.forEach((p, i) => checkItem(p, `"after.parts[${i}]"`, FIELDS.part, ["label", "at"]));
           checkSharedAt(spec.after.parts, "after.parts");
         }
       }
@@ -221,12 +214,12 @@ function checkSpecShape(spec) {
     if (spec.source === undefined && spec.sources === undefined) {
       fail('A fan spec needs "source" (the one thing the reader does) or "sources".', 'Add a "source" object or a "sources" array.');
     }
-    if (spec.source !== undefined) checkItem(spec.source, '"source"', ["label", "icon", "note"], ["label", "icon"]);
+    if (spec.source !== undefined) checkItem(spec.source, '"source"', FIELDS.source, ["label", "icon"]);
     if (spec.sources !== undefined) {
       if (!Array.isArray(spec.sources) || spec.sources.length < 1 || spec.sources.length > 3) {
         fail('"sources" must be an array of one to three items.', 'Give "sources" between one and three items.');
       } else {
-        spec.sources.forEach((s, i) => checkItem(s, `"sources[${i}]"`, ["label", "icon", "gives"], ["label", "icon"]));
+        spec.sources.forEach((s, i) => checkItem(s, `"sources[${i}]"`, FIELDS.sourceItem, ["label", "icon"]));
       }
     }
 
@@ -240,19 +233,19 @@ function checkSpecShape(spec) {
       }
       // Item shape is still worth checking even when the count itself is out of range.
       spec.handled.forEach((h, i) => {
-        checkItem(h, `"handled[${i}]"`, ["label", "sub", "icon", "theme"], ["label", "icon"]);
-        if (isPlainObject(h) && h.theme !== undefined && !THEME_VALUES.includes(h.theme)) {
-          fail(`"handled[${i}].theme" is "${h.theme}", not one of ${THEME_VALUES.join(", ")}.`, `Set the theme to one of ${THEME_VALUES.join(", ")}, or remove it to cycle a default.`);
+        checkItem(h, `"handled[${i}]"`, FIELDS.handledItem, ["label", "icon"]);
+        if (isPlainObject(h) && h.theme !== undefined && !THEMES.includes(h.theme)) {
+          fail(`"handled[${i}].theme" is "${h.theme}", not one of ${THEMES.join(", ")}.`, `Set the theme to one of ${THEMES.join(", ")}, or remove it to cycle a default.`);
         }
       });
     }
 
-    if (spec.hub !== undefined) checkItem(spec.hub, '"hub"', ["label", "icon"], ["label", "icon"]);
+    if (spec.hub !== undefined) checkItem(spec.hub, '"hub"', FIELDS.hub, ["label", "icon"]);
     if (spec.more !== undefined && typeof spec.more !== "boolean") {
       fail('"more" must be a boolean.', 'Set "more" to true or false, or remove it.');
     }
     if (spec.deliverable !== undefined) {
-      checkItem(spec.deliverable, '"deliverable"', ["label", "kind", "backing", "heading"], ["label", "kind"]);
+      checkItem(spec.deliverable, '"deliverable"', FIELDS.deliverable, ["label", "kind"]);
       if (isPlainObject(spec.deliverable) && spec.deliverable.kind !== undefined && !DELIVERABLE_KIND_VALUES.includes(spec.deliverable.kind)) {
         fail(`"deliverable.kind" is "${spec.deliverable.kind}", not one of ${DELIVERABLE_KIND_VALUES.join(", ")}.`, `Set "deliverable.kind" to one of ${DELIVERABLE_KIND_VALUES.join(", ")}.`);
       }
@@ -525,26 +518,13 @@ function collectReaderNouns(repoDir) {
   return nouns;
 }
 
-// The strings this check looks at, minus "gives" and "with": those two hold
+// The labels this check looks at leave out "gives" and "with": those two hold
 // the verb or short phrase drawn on a fan/before-after arrow ("gives", e.g.
 // sources[i].gives; "with", e.g. by.with), not a name for any part of the
 // product, so they are exempt from "does this collide with a real file,
 // folder, export or function name" the way a hub, source or handled label is
-// not. The shared labels(spec) walk (used by spec/agrees, which
-// legitimately wants "gives"/"with" text present in the SVG) does not keep
-// which key a string came from, so this mirrors its walk here rather than
-// filtering its output, to filter by key rather than by value.
-function collectReaderNounLabels(spec) {
-  const out = [];
-  const keys = ["title", "label", "heading", "backing", "sub", "note", "headline", "subhead", "aside"];
-  const walk = (v, key) => {
-    if (typeof v === "string") return void (keys.includes(key) && v.trim() && out.push(v.trim()));
-    if (Array.isArray(v)) return v.forEach((x) => walk(x, key));
-    if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, k);
-  };
-  walk(spec, "");
-  return out;
-}
+// not. spec/agrees, which wants their text present in the SVG, keeps them.
+const READER_NOUN_SKIP = ["gives", "with"];
 
 function checkReaderNouns(spec, repoDir) {
   const F = mkF("register/reader-nouns");
@@ -558,19 +538,12 @@ function checkReaderNouns(spec, repoDir) {
   // folder or package name), and any label that equals the checked repo
   // directory's own basename is the same case by the same reasoning. Every
   // other label — source, sources, handled, deliverable, before/by/after —
-  // stays checked, except "gives" and "with" (see collectReaderNounLabels).
+  // stays checked, except "gives" and "with" (see READER_NOUN_SKIP).
   const hubLabel = isPlainObject(spec.hub) && typeof spec.hub.label === "string" ? spec.hub.label.trim().toLowerCase() : null;
   const repoName = path.basename(path.resolve(repoDir)).toLowerCase();
 
   const seen = new Set();
-  for (const label of collectReaderNounLabels(spec)) {
-    // Invariant: collectReaderNounLabels's own walk() only ever pushes a value into the array
-    // it returns when "typeof v === \"string\"" already held for that value (see its body just
-    // above), so every label here is already a string. Kept as defense-in-depth against a
-    // future change to that walk loosening what it pushes.
-    /* node:coverage disable */
-    if (typeof label !== "string") continue;
-    /* node:coverage enable */
+  for (const label of labels(spec, READER_NOUN_SKIP)) {
     const key = label.trim().toLowerCase();
     if (!key || seen.has(key)) continue;
     seen.add(key);
