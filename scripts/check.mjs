@@ -444,7 +444,7 @@ function checkSpecAgrees(spec, svg) {
   const F = mkF("spec/agrees");
   const findings = [];
 
-  // labels(spec), from figurehead.mjs, already walks the whole spec and
+  // labels(spec), from components/labels.mjs, already walks the whole spec and
   // returns every string under a labelled key (title, label, gives, heading,
   // backing, with, sub, note, headline, subhead, aside — see its own "keys"
   // list), so no field needs collecting here by hand.
@@ -530,7 +530,7 @@ function collectReaderNouns(repoDir) {
 // sources[i].gives; "with", e.g. by.with), not a name for any part of the
 // product, so they are exempt from "does this collide with a real file,
 // folder, export or function name" the way a hub, source or handled label is
-// not. figurehead.mjs's own labels(spec) export (used by spec/agrees, which
+// not. The shared labels(spec) walk (used by spec/agrees, which
 // legitimately wants "gives"/"with" text present in the SVG) does not keep
 // which key a string came from, so this mirrors its walk here rather than
 // filtering its output, to filter by key rather than by value.

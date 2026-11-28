@@ -2,7 +2,7 @@
 // bad input is refused by name, and the published icon list agrees with the table it is generated from.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, statSync, existsSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve, join } from "node:path";
 import { tmpdir } from "node:os";
@@ -16,7 +16,6 @@ import { okBadge } from "../scripts/components/badges.mjs";
 import { flowCurve, ropeLink, grommet } from "../scripts/components/curves.mjs";
 import { stackedSheet } from "../scripts/components/sheets.mjs";
 import { flatCard, chartHandledCard, chartMoreCard } from "../scripts/components/cards.mjs";
-import { chip } from "../scripts/components/chip.mjs";
 import { chartHub, windowHandoffHub } from "../scripts/components/hub-disc.mjs";
 import { brandedText, chartHeadlineBlock, windowHeadlineBlock } from "../scripts/components/headline.mjs";
 import { panelWithChrome } from "../scripts/components/panel.mjs";
@@ -33,7 +32,6 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const examplesDir = resolve(root, "examples");
 const examples = readdirSync(examplesDir).filter((name) => statSync(join(examplesDir, name)).isDirectory());
 const cliPath = resolve(root, "scripts", "figurehead.mjs");
-const checksInstalled = existsSync(resolve(root, "scripts", "check.mjs"));
 
 // See test/check.test.mjs's own NO_COVERAGE_ENV for why: node --test's coverage run points
 // NODE_V8_COVERAGE at a directory, every spawned child inherits it by default, and the CLI's own
@@ -459,7 +457,6 @@ const componentCases = [
   },
   { name: "flatCard", fn: () => flatCard({ x: 0, y: 0, icon: "mail", label: "L" }).join("\n"), tag: "<g" },
   { name: "chartHandledCard", fn: () => chartHandledCard({ cx: 0, cy: 0, w: 10, h: 10, tilt: 0, theme: "navy", icon: "mail", label: "L" }).join("\n"), tag: "<g" },
-  { name: "chip", fn: () => chip({ x: 0, y: 0, icon: "mail", label: "L" }), tag: "<g" },
   { name: "chartHub", fn: () => chartHub({ cx: 0, cy: 0, r: 10, ring: 12, icon: "mail", label: "L" }).join("\n"), tag: "<g" },
   { name: "windowHandoffHub", fn: () => windowHandoffHub({ calRight: 0, arrowY: 0, label: "L" }).join("\n"), tag: "<path" },
   { name: "chartHeadlineBlock", fn: () => chartHeadlineBlock({ headline: "L", subhead: "S" }).join("\n"), tag: "<text" },
@@ -699,14 +696,8 @@ test("a window deliverable with no \"heading\" falls back to its \"label\"", () 
 // End-to-end: actually spawns `node scripts/figurehead.mjs check`, the way a real caller would, rather than
 // calling an imported function. This is what caught the module ever having deadlocked on Node's own top-level
 // await warning (exit code 13) instead of running the checks and exiting 0 or 1.
-//
-// scripts/check.mjs is owned by another PR; on this branch alone it may not exist yet. When it is absent the
-// contract says the CLI itself prints one line and exits 2 (covered by the CLI usage above), and there is
-// nothing to run this end-to-end test against, so it is skipped with a message explaining why. Once both PRs
-// share a branch (or land on main together) `checksInstalled` is true and this test runs for real.
 test(
   "the check subcommand exits 0 on a passing pair and 1 on a failing pair, printing tab-separated findings",
-  { skip: !checksInstalled && "scripts/check.mjs is not on this branch yet (it lands in a separate PR); this test runs for real once both are merged" },
   () => {
     const passing = spawnSync(process.execPath, [cliPath, "check", join(examplesDir, "readmerlin", "readmerlin.hero.json"), join(examplesDir, "readmerlin", "readmerlin.svg"), "--repo", root], {
       encoding: "utf8",

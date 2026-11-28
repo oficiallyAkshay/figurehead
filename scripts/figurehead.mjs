@@ -659,8 +659,6 @@ export function render(spec) {
   return renderFanFlat(spec);
 }
 
-export { labels } from "./components/labels.mjs";
-
 // ---------------------------------------------------------------------------
 // CLI
 // ---------------------------------------------------------------------------
@@ -687,28 +685,19 @@ function parseCommand(cmd, args) {
   }
 }
 
-// The default way the "check" subcommand reaches scripts/check.mjs, and the
-// default examples/ directory the "goldens" subcommand rebuilds. Both are
-// swappable through runCli's second argument: a test can point "check" at an
-// import that always rejects (to exercise the "not installed yet" branch
-// below without deleting the real scripts/check.mjs) and can point
-// "goldens" at a temp directory built for the test (to exercise its
-// not-a-directory, missing-spec and non-ENOENT-error branches without ever
-// writing to the repo's own examples/). Real CLI use never passes either
-// override, so it always gets these two.
-function importCheckModule() {
-  return import(new URL("./check.mjs", import.meta.url));
-}
-
+// The default examples/ directory the "goldens" subcommand rebuilds. A test
+// swaps it through runCli's second argument for a temp directory built for
+// the test (to exercise its not-a-directory, missing-spec and non-ENOENT-error
+// branches without ever writing to the repo's own examples/). Real CLI use
+// never passes the override.
 function defaultExamplesDir() {
   return resolve(dirname(fileURLToPath(import.meta.url)), "..", "examples");
 }
 
 // Exported so a test can call this directly (in the current process, not a
-// spawned child) and exercise every branch deterministically; see the
-// module-load guard at the bottom of this file for why it is not called
-// with a top-level await.
-export async function runCli(argv, { importCheck = importCheckModule, examplesDir = defaultExamplesDir() } = {}) {
+// spawned child) and exercise every branch deterministically; the module-load
+// guard at the bottom of this file calls it for a real command line.
+export async function runCli(argv, { examplesDir = defaultExamplesDir() } = {}) {
   const [cmd, ...rest] = argv;
   const parsed = parseCommand(cmd, rest);
   if (!parsed) {
@@ -735,29 +724,15 @@ export async function runCli(argv, { importCheck = importCheckModule, examplesDi
 
   if (cmd === "check") {
     const [specFile, svgFile] = positionals;
-    const repo = values.repo;
     if (!specFile || !svgFile) {
       usage();
       process.exitCode = 2;
       return;
     }
-    let check;
-    try {
-      ({ check } = await importCheck());
-    } catch {
-      console.error("the checks are not installed yet (scripts/check.mjs does not exist)");
-      process.exitCode = 2;
-      return;
-    }
-    const spec = JSON.parse(readFileSync(specFile, "utf8"));
-    const svg = readFileSync(svgFile, "utf8");
-    const results = await check(spec, svg, { repo });
-    let failed = false;
-    for (const r of results) {
-      console.log([r.id, r.level, r.message, r.repair].join("\t"));
-      if (r.level === "fail") failed = true;
-    }
-    process.exitCode = failed ? 1 : 0;
+    // The checker owns the check command: its rows and exit codes. Loaded on demand so a
+    // render never loads it; a checker that fails to load rejects with its own error.
+    const { runCli: runCheck } = await import("./check.mjs");
+    await runCheck(rest);
     return;
   }
 
@@ -785,13 +760,8 @@ export function reportFatal(err) {
   process.exitCode = 1;
 }
 
-// Not a top-level `await runCli(...)`: that would make this module's own evaluation
-// asynchronous, and the "check" subcommand dynamically imports scripts/check.mjs, which
-// statically imports this file back (for `labels`). A top-level await here turns that
-// into a cycle an async module can never finish linking, and the process is killed with
-// "Detected unsettled top-level await" (exit code 13) instead of ever reaching runCli's
-// own exit code. Running the promise without awaiting it at the top level keeps this
-// module's evaluation synchronous, so the cycle resolves normally.
+// The rejection of runCli goes to reportFatal, which prints it and sets exit code 1, so a
+// checker that fails to load shows its own error rather than a bare unhandled rejection.
 //
 // This condition is only ever true when the file is the process's own entry point (a real
 // `node scripts/figurehead.mjs ...` invocation), which by definition means it was launched

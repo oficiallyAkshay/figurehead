@@ -12,11 +12,9 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve, join } from "node:path";
 import { tmpdir } from "node:os";
 import { runCli, reportFatal } from "../scripts/figurehead.mjs";
-import { check } from "../scripts/check.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const tidyInboxSpecPath = resolve(root, "examples/tidy-inbox/tidy-inbox.hero.json");
-const tidyInboxSvgPath = resolve(root, "examples/tidy-inbox/tidy-inbox.svg");
 const readmerlinSpecPath = resolve(root, "examples/readmerlin/readmerlin.hero.json");
 const readmerlinSvgPath = resolve(root, "examples/readmerlin/readmerlin.svg");
 
@@ -73,7 +71,7 @@ test("runCli prints usage and sets exit code 2 for an unknown option on render",
 });
 
 test("runCli prints usage and sets exit code 2 for an unknown option on check, so a mistyped --repo cannot skip the name check", async () => {
-  const res = await runCliCaptured(["check", readmerlinSpecPath, readmerlinSvgPath, "--rep", root], { importCheck: () => Promise.resolve({ check }) });
+  const res = await runCliCaptured(["check", readmerlinSpecPath, readmerlinSvgPath, "--rep", root]);
   assert.equal(res.exitCode, 2);
   assert.deepEqual(res.log, [], "no check ran");
   assert.ok(res.error.some((l) => /^usage: figurehead\.mjs render/.test(l)));
@@ -124,16 +122,8 @@ test("runCli's check subcommand prints usage and sets exit code 2 when only a sp
   assert.equal(res.exitCode, 2);
 });
 
-test("runCli's check subcommand prints \"not installed yet\" and sets exit code 2 when importCheck rejects", async () => {
-  const res = await runCliCaptured(["check", tidyInboxSpecPath, tidyInboxSvgPath], {
-    importCheck: () => Promise.reject(new Error("simulated: scripts/check.mjs is missing")),
-  });
-  assert.equal(res.exitCode, 2);
-  assert.ok(res.error.some((l) => /the checks are not installed yet/.test(l)));
-});
-
 test("runCli's check subcommand exits 0 and prints nothing but findings for a passing pair", async () => {
-  const res = await runCliCaptured(["check", readmerlinSpecPath, readmerlinSvgPath], { importCheck: () => Promise.resolve({ check }) });
+  const res = await runCliCaptured(["check", readmerlinSpecPath, readmerlinSvgPath]);
   assert.equal(res.exitCode, 0);
 });
 
@@ -144,7 +134,7 @@ test("runCli's check subcommand exits 1 and prints a tab-separated fail line for
     spec.style = "not-a-real-style";
     const badSpecPath = join(dir, "bad.hero.json");
     writeFileSync(badSpecPath, JSON.stringify(spec));
-    const res = await runCliCaptured(["check", badSpecPath, readmerlinSvgPath], { importCheck: () => Promise.resolve({ check }) });
+    const res = await runCliCaptured(["check", badSpecPath, readmerlinSvgPath]);
     assert.equal(res.exitCode, 1);
     assert.ok(res.log.some((l) => l.split("\t")[1] === "fail"));
   } finally {
@@ -153,15 +143,7 @@ test("runCli's check subcommand exits 1 and prints a tab-separated fail line for
 });
 
 test("runCli's check subcommand passes --repo through to check()", async () => {
-  const res = await runCliCaptured(["check", readmerlinSpecPath, readmerlinSvgPath, "--repo", root], { importCheck: () => Promise.resolve({ check }) });
-  assert.equal(res.exitCode, 0);
-});
-
-test("runCli's check subcommand reaches scripts/check.mjs through its own default import when no importCheck override is given", async () => {
-  // Every other check test above injects importCheck so it can force the "not installed yet"
-  // branch without deleting the real file; this is the one test that lets runCli's own default
-  // (importCheckModule, a real dynamic import of ./check.mjs) run for real.
-  const res = await runCliCaptured(["check", readmerlinSpecPath, readmerlinSvgPath]);
+  const res = await runCliCaptured(["check", readmerlinSpecPath, readmerlinSvgPath, "--repo", root]);
   assert.equal(res.exitCode, 0);
 });
 
