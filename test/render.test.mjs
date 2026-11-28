@@ -10,6 +10,7 @@ import { spawnSync } from "node:child_process";
 import { render } from "../scripts/figurehead.mjs";
 import { ICONS } from "../scripts/icons.mjs";
 import { esc } from "../scripts/components/esc.mjs";
+import { labels } from "../scripts/components/labels.mjs";
 import { glyph, themedGlyph, rawGlyph } from "../scripts/components/glyphs.mjs";
 import { svgHead } from "../scripts/components/svg-shell.mjs";
 import { okBadge } from "../scripts/components/badges.mjs";
@@ -731,3 +732,13 @@ test(
     }
   }
 );
+
+test("labels() walks every labelled key, and leaves out the keys it is told to skip", () => {
+  const spec = {
+    title: "T",
+    sources: [{ label: "Inbox", gives: "receipts" }],
+    by: { label: "Tool", with: "a sweep" },
+  };
+  assert.deepEqual(labels(spec), ["T", "Inbox", "receipts", "Tool", "a sweep"]);
+  assert.deepEqual(labels(spec, ["gives", "with"]), ["T", "Inbox", "Tool"]);
+});

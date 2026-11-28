@@ -20,6 +20,7 @@ An agent skill. Not a package. Installed with `npx skills add oficiallyAkshay/fi
 | `scripts/figurehead.mjs` | renderer builder | The CLI and the `render(spec)` export. Seeded from readmerlin's `hero-svg.mjs`; that history is kept |
 | `scripts/icons.mjs` | renderer builder | The icon subset, one entry per name |
 | `scripts/check.mjs` | checks builder | The `check(spec, svg, options)` export and the check rules |
+| `scripts/spec-fields.mjs` | renderer builder | The spec's allowed fields and themes, the one list both commands read |
 | `scripts/widths.mjs` | checks builder | Measured character advances for the faces and sizes the renderer uses |
 | `test/render.test.mjs` | renderer builder | Goldens rebuild byte for byte; unknown icon refused; determinism |
 | `test/check.test.mjs` | checks builder | Every rule has a passing and a failing fixture |

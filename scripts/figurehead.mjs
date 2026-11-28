@@ -18,6 +18,7 @@ import { readFileSync, writeFileSync, readdirSync, statSync, realpathSync } from
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { dirname, resolve, join } from "node:path";
 import { parseArgs } from "node:util";
+import { TOP_COMMON, TOP_FAN, TOP_BEFORE_AFTER, THEMES, FIELDS } from "./spec-fields.mjs";
 import { esc } from "./components/esc.mjs";
 import { glyph } from "./components/glyphs.mjs";
 import { svgHead } from "./components/svg-shell.mjs";
@@ -45,23 +46,6 @@ const HAND = '"Bradley Hand", "Segoe Print", "Chalkboard SE", cursive';
 // brief's wording rules say about labels (length, register, distinctness) is
 // a check (scripts/check.mjs), not a render error.
 // ---------------------------------------------------------------------------
-const TOP_COMMON = ["kind", "style", "title", "headline", "subhead", "scene"];
-const TOP_FAN = ["source", "sources", "hub", "handled", "more", "deliverable", "aside"];
-const TOP_BEFORE_AFTER = ["before", "by", "after"];
-const THEMES = ["navy", "sea", "ochre", "plum"];
-const FIELDS = {
-  source: ["label", "icon", "note"],
-  sourceItem: ["label", "icon", "gives"],
-  hub: ["label", "icon"],
-  handledItem: ["label", "sub", "icon", "theme"],
-  deliverable: ["label", "kind", "backing", "heading"],
-  before: ["label", "problems"],
-  problem: ["label", "at"],
-  by: ["label", "icon", "with"],
-  after: ["label", "parts", "backing"],
-  part: ["label", "at"],
-};
-
 function checkKeys(obj, allowed, where) {
   if (!obj || typeof obj !== "object") return;
   for (const key of Object.keys(obj)) {
