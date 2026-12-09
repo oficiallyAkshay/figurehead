@@ -3,12 +3,8 @@
 // references/contract.md, "The checks", for the id/level/message/repair
 // contract and what each of the nine ids fails on.
 //
-// Measurement method for scripts/widths.mjs (restated here per the
-// contract, which asks for it "at the top of scripts/check.mjs"; the
-// authoritative copy lives in widths.mjs's own "method" field):
-//   canvas measureText per printable ASCII character, Chromium on macOS,
-//   2026-09-19; advances in px at the named size; sum a label, add ten
-//   percent, and compare with the room its card gives it.
+// text/fits reads scripts/widths.mjs; how those widths were measured is
+// written once, in that file's "method" field.
 //
 // Zero dependencies, Node 20+, ESM.
 import { readFileSync, readdirSync, realpathSync } from "node:fs";
@@ -703,9 +699,11 @@ export async function runCli(argv) {
 // test/render.test.mjs's end-to-end subprocess tests exercise this exact
 // line (and runCli's behaviour through it) for real; their child process's
 // own coverage instrumentation is intentionally excluded from this run's
-// measurement (see test/README-less note by NODE_V8_COVERAGE in those
-// tests) so the reported number does not depend on whether a spawned
-// child's coverage file finishes flushing before this process reads its own.
+// measurement (see the NO_COVERAGE_ENV note in test/check.test.mjs) so the
+// reported number does not depend on whether a spawned child's coverage
+// file finishes flushing before this process reads its own.
+// test/check-cli.test.mjs runs runCli itself in this process, which is what
+// the coverage number for runCli is measured against.
 // A disable/enable block, not "ignore next N": the condition below embeds its
 // own branch (`process.argv[1] ?? ""`), and "ignore next N" only excludes
 // statement/line ranges, not that branch's own coverage counters, so a
