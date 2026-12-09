@@ -30,6 +30,14 @@ jobs:
           # gitleaks scans the whole history, not the working tree.
           fetch-depth: 0
           persist-credentials: false
+      # The actionlint and gitleaks hooks are built from Go source on first
+      # use, most of the hooks step's time on a fresh runner. The hook cache
+      # is keyed on the config, so a rev bump rebuilds it once. Runs on main
+      # save it too, and pull requests restore the cache main saved.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
       # The same hooks contributors run locally, so CI and the pre-commit
       # config cannot drift: gitleaks, actionlint and zizmor. gitleaks's own
       # pre-commit hook only sees the working tree; the secrets scan step
