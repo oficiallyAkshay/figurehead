@@ -16,7 +16,8 @@ An agent skill. Not a package. Installed with `npx skills add oficiallyAkshay/fi
 | `scripts/figurehead.mjs` | The CLI and the `render(spec)` export. Seeded from readmerlin's `hero-svg.mjs`; that history is kept |
 | `scripts/icons.mjs` | The icon subset, one entry per name |
 | `scripts/check.mjs` | The `check(spec, svg, options)` export and the check rules |
-| `scripts/spec-fields.mjs` | The spec's allowed fields and themes, the one list both commands read |
+| `scripts/spec-fields.mjs` | The spec's allowed fields, themes and styles, and `checkSpecShape`: `check` reports its findings, `render` throws its first fail |
+| `scripts/components/rooms.mjs` | `ROOMS`: the room the drawing gives each measured label; `text/fits` reads it |
 | `scripts/widths.mjs` | Measured character advances for the faces and sizes the renderer uses |
 | `test/render.test.mjs` | Goldens rebuild byte for byte; unknown icon refused; determinism |
 | `test/check.test.mjs` | Every rule has a passing and a failing fixture |
@@ -40,7 +41,7 @@ fan:
   hub       { label, icon }                   the product's own mark; chart draws a coiled rope ring around it
   handled   [ { label, sub?, icon, theme? } ] three to nine; theme in navy | sea | ochre | plum, cycled when absent
   more      boolean                           adds the dashed "and more" card
-  deliverable { label, kind, heading?, backing }   flat style only; kind in document | table; heading is the word on the page
+  deliverable { label, kind, heading?, backing }   flat and window styles; kind in document | table; heading is the word on the page
   aside     string                            chart style: the one handwritten line
 
 before-after:
@@ -51,7 +52,7 @@ before-after:
 scene       object                            documentation only in v1; the renderer ignores it
 ```
 
-Unknown fields are an error. Unknown icon names are an error naming the known list. Anything else the brief's wording rules say about labels is a check, not a render error.
+A spec that breaks a shape rule (an unknown field, a missing field, a count, a style's own fields) is a render error. Unknown icon names are an error naming the known list. Anything else the brief's wording rules say about labels is a check, not a render error.
 
 ## The styles
 

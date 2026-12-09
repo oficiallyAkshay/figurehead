@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { render } from "../scripts/figurehead.mjs";
 import { check } from "../scripts/check.mjs";
+import { ROOMS } from "../scripts/components/rooms.mjs";
 import { ICONS } from "../scripts/icons.mjs";
 import { esc } from "../scripts/components/esc.mjs";
 import { labels } from "../scripts/components/labels.mjs";
@@ -58,40 +59,42 @@ test("rendering the same spec twice gives equal bytes", () => {
   assert.equal(render(spec), render(spec));
 });
 
+// Three handled items: the fewest a fan spec may have (scripts/spec-fields.mjs).
+const THREE = [
+  { label: "a", icon: "car" },
+  { label: "b", icon: "bed" },
+  { label: "c", icon: "train" },
+];
+
 test("an icon the renderer does not know is refused by name", () => {
   assert.throws(
-    () => render({ title: "t", sources: [{ label: "a", icon: "nope" }], handled: [], deliverable: { label: "x" } }),
+    () => render({ title: "t", sources: [{ label: "a", icon: "nope" }], handled: THREE, deliverable: { label: "x", kind: "table" } }),
     /Unknown icon "nope"/
   );
 });
 
 test("a field the spec vocabulary does not know is refused by name", () => {
   assert.throws(
-    () => render({ title: "t", sources: [{ label: "a", icon: "mail" }], handled: [], deliverable: { label: "x" }, wrongField: true }),
-    /Unknown field "wrongField"/
+    () => render({ title: "t", sources: [{ label: "a", icon: "mail" }], handled: THREE, deliverable: { label: "x", kind: "table" }, wrongField: true }),
+    /"wrongField" is not a known field/
   );
 });
 
 test("a handled item field the spec vocabulary does not know is refused by name", () => {
   assert.throws(
-    () => render({ title: "t", sources: [{ label: "a", icon: "mail" }], handled: [{ label: "b", icon: "car", nope: 1 }], deliverable: { label: "x" } }),
-    /Unknown field "nope"/
+    () => render({ title: "t", sources: [{ label: "a", icon: "mail" }], handled: [{ label: "b", icon: "car", nope: 1 }, ...THREE], deliverable: { label: "x", kind: "table" } }),
+    /"handled\[0\]" has an unknown field "nope"/
   );
 });
 
-test("a chart card title too long for its card is refused by name", () => {
+test("a label too long for its room still renders, and check's text/fits reports it against the renderer's room", async () => {
   const longLabel = "This title is far too long to fit";
-  assert.throws(
-    () =>
-      render({
-        kind: "fan",
-        style: "chart",
-        title: "t",
-        source: { label: "Go", icon: "git-merge" },
-        hub: { label: "Hub", icon: "anchor" },
-        handled: [{ label: longLabel, icon: "bell", theme: "navy" }],
-      }),
-    new RegExp(`Label "${longLabel}" does not fit its card`)
+  const spec = { kind: "fan", style: "chart", title: "t", source: { label: "Go", icon: "git-merge" }, hub: { label: "Hub", icon: "anchor" }, handled: [{ label: longLabel, icon: "bell" }, ...THREE] };
+  const findings = await check(spec, render(spec));
+  const room = ROOMS.chart.handledLabel.room;
+  assert.ok(
+    findings.some((f) => f.id === "text/fits" && f.level === "fail" && f.message.includes(longLabel) && f.message.includes(`the ${room}px room`)),
+    "expected a text/fits fail naming the label and the room from ROOMS"
   );
 });
 
@@ -107,13 +110,13 @@ test('a chart spec with "sources" (a flat-style field) is refused by name', () =
           { label: "Calendar", icon: "calendar", gives: "dates" },
         ],
         hub: { label: "Hub", icon: "anchor" },
-        handled: [{ label: "One", icon: "bell" }],
+        handled: THREE,
       }),
-    /Field "sources" is not drawn by the chart style/
+    /"sources" is not allowed when "style" is "chart"/
   );
 });
 
-test('a chart spec with a "deliverable" (a flat-style field) is refused by name', () => {
+test('a chart spec with a "deliverable" is refused by name, offering window first, then flat', () => {
   assert.throws(
     () =>
       render({
@@ -122,10 +125,10 @@ test('a chart spec with a "deliverable" (a flat-style field) is refused by name'
         title: "t",
         source: { label: "Go", icon: "git-merge" },
         hub: { label: "Hub", icon: "anchor" },
-        handled: [{ label: "One", icon: "bell" }],
+        handled: THREE,
         deliverable: { label: "one claim", kind: "table" },
       }),
-    /Field "deliverable" is not drawn by the chart style/
+    /"deliverable" is not allowed when "style" is "chart": only the window and flat styles draw a deliverable\. Set "style" to "window" \(or "flat"\)/
   );
 });
 
@@ -137,9 +140,9 @@ test('a chart spec with no "hub" is refused by name', () => {
         style: "chart",
         title: "t",
         source: { label: "Go", icon: "git-merge" },
-        handled: [{ label: "One", icon: "bell" }],
+        handled: THREE,
       }),
-    /The chart style needs a "hub"/
+    /A chart spec needs "hub"/
   );
 });
 
@@ -147,22 +150,6 @@ test("the tidy-inbox spec, flipped to the chart style, is refused rather than si
   const spec = JSON.parse(readFileSync(join(examplesDir, "tidy-inbox", "tidy-inbox.hero.json"), "utf8"));
   spec.style = "chart";
   assert.throws(() => render(spec));
-});
-
-test("a chart headline too long for the canvas is refused by name", () => {
-  const longHeadline = "This headline is deliberately far too long to fit across the eight hundred twenty pixel canvas at all";
-  assert.throws(
-    () =>
-      render({
-        kind: "fan",
-        style: "chart",
-        title: "t",
-        headline: longHeadline,
-        hub: { label: "Hub", icon: "anchor" },
-        handled: [{ label: "One", icon: "bell" }],
-      }),
-    new RegExp(`Label "${longHeadline}" does not fit its headline`)
-  );
 });
 
 test("two before problems at the same place are refused by name", () => {
@@ -181,7 +168,7 @@ test("two before problems at the same place are refused by name", () => {
         by: { label: "Fix", icon: "car" },
         after: { label: "New", parts: [{ label: "C", at: "tagline" }] },
       }),
-    /Two problems share the place "code"/
+    /Two "before.problems" items share the same "at" value "code"/
   );
 });
 
@@ -201,7 +188,7 @@ test("two after parts at the same place are refused by name", () => {
           ],
         },
       }),
-    /Two parts share the place "tagline"/
+    /Two "after.parts" items share the same "at" value "tagline"/
   );
 });
 
@@ -213,6 +200,7 @@ function chartSpecWithHandled(count, more = false) {
     kind: "fan",
     style: "chart",
     title: "t",
+    source: { label: "Go", icon: "git-merge" },
     hub: { label: "Hub", icon: "anchor" },
     handled: Array.from({ length: count }, (_, i) => ({ label: `Item ${i + 1}`, icon: icons[i % icons.length] })),
     ...(more ? { more: true } : {}),
@@ -274,22 +262,6 @@ test("the pierless four-item chart still computes the same 820x500 canvas and 44
   assert.equal(waveY, 446, "the pierless wave line must stay at y=446");
 });
 
-test("a chart card subtitle too long for its card is refused by name", () => {
-  const longSub = "This subtitle is also much too long to fit inside the card";
-  assert.throws(
-    () =>
-      render({
-        kind: "fan",
-        style: "chart",
-        title: "t",
-        source: { label: "Go", icon: "git-merge" },
-        hub: { label: "Hub", icon: "anchor" },
-        handled: [{ label: "Short", sub: longSub, icon: "bell", theme: "navy" }],
-      }),
-    new RegExp(`Label "${longSub}" does not fit its card`)
-  );
-});
-
 // The window style: an automation between two app surfaces (an inbox panel, a calendar
 // panel), a hub disc and a stacked deliverable sheet. See examples/receipts for the golden.
 function windowSpec(overrides = {}) {
@@ -298,12 +270,12 @@ function windowSpec(overrides = {}) {
     style: "window",
     title: "t",
     sources: [
-      { label: "Inbox", gives: "receipts" },
-      { label: "Calendar", gives: "trip dates" },
+      { label: "Inbox", icon: "mail", gives: "receipts" },
+      { label: "Calendar", icon: "calendar", gives: "trip dates" },
     ],
     hub: { label: "Hub", icon: "git-merge" },
-    handled: [{ label: "One", icon: "car" }],
-    deliverable: { label: "one PDF", heading: "Summary", backing: "back" },
+    handled: THREE,
+    deliverable: { label: "one PDF", kind: "document", heading: "Summary", backing: "back" },
     ...overrides,
   };
 }
@@ -314,37 +286,37 @@ test("rendering the same window spec twice gives equal bytes", () => {
 });
 
 test('a window spec with "source" (a chart/flat-style field) is refused by name', () => {
-  assert.throws(() => render(windowSpec({ source: { label: "Go", icon: "git-merge" } })), /Field "source" is not drawn by the window style/);
+  assert.throws(() => render(windowSpec({ source: { label: "Go", icon: "git-merge" } })), /"source" is not allowed when "style" is "window"/);
 });
 
 test('a window spec with "aside" (a chart-style field) is refused by name', () => {
-  assert.throws(() => render(windowSpec({ aside: "a note" })), /Field "aside" is not drawn by the window style/);
+  assert.throws(() => render(windowSpec({ aside: "a note" })), /"aside" is not allowed when "style" is "window"/);
 });
 
 test('a window spec with a handled item\'s "theme" (a chart-style field) is refused by name', () => {
-  assert.throws(() => render(windowSpec({ handled: [{ label: "One", icon: "car", theme: "navy" }] })), /Field "theme" on "One" is not drawn by the window style/);
+  assert.throws(() => render(windowSpec({ handled: [{ label: "One", icon: "car", theme: "navy" }, ...THREE] })), /"handled\[0\]\.theme" is not allowed when "style" is "window"/);
 });
 
 test('a window spec with no "sources" is refused by name', () => {
   const spec = windowSpec();
   delete spec.sources;
-  assert.throws(() => render(spec), /The window style needs "sources"/);
+  assert.throws(() => render(spec), /A fan spec needs "source" \(the one thing the reader does\) or "sources"/);
 });
 
 test('a window spec with one "sources" instead of two is refused by name', () => {
-  assert.throws(() => render(windowSpec({ sources: [{ label: "Inbox" }] })), /needs exactly two "sources"/);
+  assert.throws(() => render(windowSpec({ sources: [{ label: "Inbox", icon: "mail" }] })), /"sources" must have exactly two entries when "style" is "window"/);
 });
 
 test('a window spec with no "hub" is refused by name', () => {
   const spec = windowSpec();
   delete spec.hub;
-  assert.throws(() => render(spec), /The window style needs a "hub"/);
+  assert.throws(() => render(spec), /A window spec needs "hub"/);
 });
 
 test('a window spec with no "deliverable" is refused by name', () => {
   const spec = windowSpec();
   delete spec.deliverable;
-  assert.throws(() => render(spec), /The window style needs a "deliverable"/);
+  assert.throws(() => render(spec), /A window spec needs "deliverable"/);
 });
 
 // Window layout at many items: the inbox panel's (and so, when it is the taller panel, the
@@ -512,16 +484,15 @@ test("rawGlyph omits the scale() transform when drawn at the icon's own native b
 });
 
 // ---------------------------------------------------------------------------
-// validateSpec and renderer edge branches every committed example and every test above
-// happens not to exercise: an object field that is present but not an object, an omitted
-// optional array defaulting through its own "?? []", an out-of-vocabulary handled theme, a
-// before/after place name the page does not have an anchor for, a singular "source" (rather
-// than "sources") in the flat style, more than two flat-style sources, a flat or window
-// deliverable with no "heading" (falling back to "label") or of the non-table kind, a chart
-// with zero handled items, and a window spec with no "handled" array at all.
+// Shape refusals and renderer edge branches every committed example and every test above
+// happens not to exercise: an object field that is present but not an object, a missing
+// required array, an out-of-vocabulary handled theme, a before/after place name the page does
+// not have an anchor for, a singular "source" (rather than "sources") in the flat style, more
+// than two flat-style sources, and a flat or window deliverable with no "heading" (falling back
+// to "label") or of the non-table kind.
 // ---------------------------------------------------------------------------
 
-test("a before-after spec with a non-object item in before.problems is not silently accepted (its unknown-field check is skipped, but rendering still fails on it downstream)", () => {
+test("a before-after spec with a non-object item in before.problems is refused", () => {
   assert.throws(() =>
     render({
       kind: "before-after",
@@ -533,7 +504,7 @@ test("a before-after spec with a non-object item in before.problems is not silen
   );
 });
 
-test("a fan spec with no \"handled\" key at all is not silently accepted (validateSpec's own optional-field walk defaults it to none, but rendering still needs it)", () => {
+test("a fan spec with no \"handled\" key at all is refused", () => {
   assert.throws(() =>
     render({
       title: "t",
@@ -549,14 +520,14 @@ test("a handled item with a theme outside the four known themes is refused by na
       render({
         title: "t",
         sources: [{ label: "Inbox", icon: "mail" }],
-        handled: [{ label: "a", icon: "car", theme: "chartreuse" }],
+        handled: [{ label: "a", icon: "car", theme: "chartreuse" }, ...THREE],
         deliverable: { label: "one claim", kind: "table" },
       }),
-    /Unknown theme "chartreuse"/
+    /"handled\[0\]\.theme" is "chartreuse"/
   );
 });
 
-test("a before-after spec with no \"before\" key at all is not silently accepted (assertDistinctAt's own optional-field walk defaults it to none, but rendering still needs it)", () => {
+test("a before-after spec with no \"before\" key at all is refused", () => {
   assert.throws(() =>
     render({
       kind: "before-after",
@@ -567,7 +538,7 @@ test("a before-after spec with no \"before\" key at all is not silently accepted
   );
 });
 
-test("a before-after spec with a \"before\" object present but no \"problems\" key is not silently accepted (validateSpec's own optional-field walk defaults it to none, but rendering still needs it)", () => {
+test("a before-after spec with a \"before\" object present but no \"problems\" key is refused", () => {
   assert.throws(() =>
     render({
       kind: "before-after",
@@ -579,7 +550,7 @@ test("a before-after spec with a \"before\" object present but no \"problems\" k
   );
 });
 
-test("a before-after spec with an \"after\" object present but no \"parts\" key is not silently accepted (validateSpec's own optional-field walk defaults it to none, but rendering still needs it)", () => {
+test("a before-after spec with an \"after\" object present but no \"parts\" key is refused", () => {
   assert.throws(() =>
     render({
       kind: "before-after",
@@ -591,14 +562,11 @@ test("a before-after spec with an \"after\" object present but no \"parts\" key 
   );
 });
 
-test("a chart spec with no \"handled\" key at all still renders (its own optional-field walk defaults it to none)", () => {
-  const svg = render({
-    title: "t",
-    style: "chart",
-    source: { label: "Go", icon: "git-merge" },
-    hub: { label: "Hub", icon: "anchor" },
-  });
-  assert.match(svg, /<svg\b/);
+test("a chart spec with no \"handled\" key at all is refused by name", () => {
+  assert.throws(
+    () => render({ title: "t", style: "chart", source: { label: "Go", icon: "git-merge" }, hub: { label: "Hub", icon: "anchor" } }),
+    /A fan spec needs "handled"/
+  );
 });
 
 test("a before.problems place the before page has no anchor for is refused by name", () => {
@@ -633,7 +601,7 @@ test("a flat fan spec drawn with a singular \"source\" (rather than a \"sources\
   const svg = render({
     title: "t",
     source: { label: "Inbox", icon: "mail" },
-    handled: [{ label: "a", icon: "car" }],
+    handled: THREE,
     deliverable: { label: "one claim", kind: "table" },
   });
   assert.match(svg, /Inbox/);
@@ -647,7 +615,7 @@ test("a flat fan spec with three sources uses the wider (more than two) card gap
       { label: "Calendar", icon: "calendar" },
       { label: "Slack", icon: "bell" },
     ],
-    handled: [{ label: "a", icon: "car" }],
+    handled: THREE,
     deliverable: { label: "one claim", kind: "table" },
   });
   const cards = [...svg.matchAll(/<text class="title"[^>]*>(Inbox|Calendar|Slack)</g)];
@@ -658,7 +626,7 @@ test("a flat fan deliverable of kind \"document\" (not \"table\") draws the docu
   const svg = render({
     title: "t",
     sources: [{ label: "Inbox", icon: "mail" }],
-    handled: [{ label: "a", icon: "car" }],
+    handled: THREE,
     deliverable: { label: "one claim", kind: "document" },
   });
   assert.match(svg, /one claim/);
@@ -668,30 +636,14 @@ test("a flat fan deliverable with no \"heading\" falls back to its \"label\"", (
   const svg = render({
     title: "t",
     sources: [{ label: "Inbox", icon: "mail" }],
-    handled: [{ label: "a", icon: "car" }],
+    handled: THREE,
     deliverable: { label: "one claim", kind: "table" },
   });
   assert.match(svg, /one claim/);
 });
 
-test("a chart spec with zero handled items still renders (the hub keeps its default vertical anchor)", () => {
-  const svg = render({
-    title: "t",
-    style: "chart",
-    source: { label: "Go", icon: "git-merge" },
-    hub: { label: "Hub", icon: "anchor" },
-    handled: [],
-  });
-  assert.match(svg, /<svg\b/);
-});
-
-test("a window spec with no \"handled\" key at all still renders (both of its own optional-field walks default it to none)", () => {
-  const svg = render(windowSpec({ handled: undefined }));
-  assert.match(svg, /<svg\b/);
-});
-
 test("a window deliverable with no \"heading\" falls back to its \"label\"", () => {
-  const svg = render(windowSpec({ deliverable: { label: "one PDF", backing: "back" } }));
+  const svg = render(windowSpec({ deliverable: { label: "one PDF", kind: "document", backing: "back" } }));
   assert.match(svg, /one PDF/);
 });
 
