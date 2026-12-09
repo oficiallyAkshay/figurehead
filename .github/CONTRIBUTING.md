@@ -30,9 +30,10 @@ Node 20 or newer. The scripts need nothing installed. `test/bundle.test.mjs` fet
 
 | Job | What it proves |
 | --- | --- |
-| `checks` | the same hooks a contributor runs locally (gitleaks, actionlint, zizmor), every `uses:` pin verified against the commit its version comment names (pinact), a secrets scan over the whole history, every script parses |
+| `checks` | the same hooks a contributor runs locally (actionlint, zizmor; the gitleaks hook is skipped, since the secrets scan covers it), a secrets scan over the whole history, every script parses |
+| `pinact` | every `uses:` pin verified against the commit its version comment names |
 | `test` on Node 20 and 22 | the suite, which rebuilds every example in `examples/` from its spec and fails on a byte of drift; the Node 22 leg also gates on coverage of `scripts/**` staying at 100% lines, 100% branches and 100% functions |
-| `ci` | the one context the branch ruleset requires; green only when both jobs are |
+| `ci` | the one context the branch ruleset requires; green only when every job above is |
 
 `clonometer` is started every hour, at minute 17, and keeps a lifetime clone count on the `badges` branch. Nothing here phones home from a user's machine. Its `TRAFFIC_TOKEN` secret is a fine-grained token scoped to this one repository, with Contents write and Administration read.
 
