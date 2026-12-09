@@ -35,7 +35,7 @@ Only `fan` and `before-after` exist in the renderer today. If the three question
 
 ## The litmus test, applied to shape
 
-If an engineer would sketch the same picture to explain the architecture to another engineer, it is mechanism, and it belongs below the fold no matter how true, clever or hard-won the fact is. Mermaid already owns that register; nicer icons on the same layout do not change what kind of picture it is.
+The litmus test itself is in `references/concept.md`. It applies to the shape as well as to the statement.
 
 The three-way trust **topology** considered for pierless was correct, interesting, and rejected for exactly this reason: three nodes, forbidden edges, arrows between components. It read as a data-flow diagram regardless of how well it matched the mechanism. Q1 and Q2 both pointed at "constrained edges", and the shape was still wrong, because the litmus test overrides the questions: mechanism informs the drawing, it is never the drawing's subject. A **topology** is not disqualified in general by this one case; it is disqualified whenever it reads as an architecture sketch, which a topology of components very often will.
 
