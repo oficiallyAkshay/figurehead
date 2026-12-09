@@ -559,6 +559,17 @@ test("text/fits fails when a chart-style handled sub is too long for its 220px r
   assert.match(findings[0].message, /does not fit the 220px room/);
 });
 
+test("text/fits skips a handled entry that is not an object and still measures the ones that are", () => {
+  // spec/shape names a malformed entry; text/fits must step over it, not throw.
+  const spec = {
+    kind: "fan",
+    handled: [null, "a bare string", 7, [], { label: "This label is much too long to fit inside the card", icon: "mail" }],
+  };
+  const findings = fails(_internal.checkTextFits(spec, widths));
+  assert.equal(findings.length, 1);
+  assert.match(findings[0].message, /does not fit the 152px room/);
+});
+
 test("text/fits passes the pierless golden's chart headline and subhead", () => {
   const pierlessSpec = readJson("examples/pierless/pierless.hero.json");
   assert.deepEqual(_internal.checkTextFits(pierlessSpec, widths), []);
