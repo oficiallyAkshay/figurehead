@@ -6,12 +6,14 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, chmodSync, symlinkSync } from "node:fs";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { dirname, resolve, join } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { check, _internal } from "../scripts/check.mjs";
 import { render } from "../scripts/figurehead.mjs";
+import { ICONS } from "../scripts/icons.mjs";
+import widths from "../scripts/widths.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const readJson = (p) => JSON.parse(readFileSync(resolve(root, p), "utf8"));
@@ -451,71 +453,32 @@ test('spec/shape fails a window spec whose handled item sets a "theme"', () => {
 // ---------------------------------------------------------------------------
 
 test("icons/known passes for tidy-inbox's real icons", async () => {
-  const iconNames = await _internal.loadIconNames();
+  const iconNames = Object.keys(ICONS);
   assert.deepEqual(_internal.checkIconsKnown(tidyInboxSpec, iconNames), []);
 });
 
 test("icons/known fails for an icon not in the subset", async () => {
-  const iconNames = await _internal.loadIconNames();
+  const iconNames = Object.keys(ICONS);
   const findings = fails(_internal.checkIconsKnown({ source: { label: "a", icon: "nope" } }, iconNames));
   assert.equal(findings.length, 1);
   assert.match(findings[0].message, /"nope"/);
 });
 
 test('icons/known collects icons from a spec with no "sources" key at all (only "source")', async () => {
-  const iconNames = await _internal.loadIconNames();
+  const iconNames = Object.keys(ICONS);
   assert.deepEqual(_internal.checkIconsKnown({ source: { label: "a", icon: "mail" } }, iconNames), []);
 });
 
 test('icons/known skips a "sources" item that is present but has no "icon" of its own', async () => {
-  const iconNames = await _internal.loadIconNames();
+  const iconNames = Object.keys(ICONS);
   assert.deepEqual(_internal.checkIconsKnown({ sources: [{ label: "a" }] }, iconNames), []);
 });
 
 test('icons/known also collects a "hub" icon (not just source/sources/handled/by)', async () => {
-  const iconNames = await _internal.loadIconNames();
+  const iconNames = Object.keys(ICONS);
   const findings = fails(_internal.checkIconsKnown({ hub: { label: "Hub", icon: "nope" } }, iconNames));
   assert.equal(findings.length, 1);
   assert.match(findings[0].message, /^hub\.icon "nope"/);
-});
-
-test("loadIconNames rejects, naming scripts/icons.mjs, when the module at the given URL cannot be imported at all", async () => {
-  const missing = new URL("./does-not-exist-at-all.mjs", import.meta.url);
-  await assert.rejects(() => _internal.loadIconNames(missing), /Could not load scripts\/icons\.mjs/);
-});
-
-test('loadIconNames rejects when the module it imports exports an "ICONS" that is not an object', async () => {
-  const dir = mkdtempSync(join(tmpdir(), "figurehead-badicons-"));
-  try {
-    const modPath = join(dir, "bad-icons.mjs");
-    writeFileSync(modPath, "export const ICONS = 42;\n");
-    await assert.rejects(() => _internal.loadIconNames(pathToFileURL(modPath)), /does not export an ICONS object/);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test('check() reports an "icons/known" fail (rather than throwing) when iconsUrl points at a module that fails to import', async () => {
-  const missing = new URL("./does-not-exist-at-all.mjs", import.meta.url);
-  const findings = await check(tidyInboxSpec, tidyInboxSvg, { iconsUrl: missing });
-  const iconFindings = findings.filter((f) => f.id === "icons/known");
-  assert.equal(iconFindings.length, 1);
-  assert.equal(iconFindings[0].level, "fail");
-  assert.match(iconFindings[0].message, /Could not load scripts\/icons\.mjs/);
-});
-
-test('check() reports a "text/fits" fail (rather than throwing) when widthsUrl points at a file that cannot be read', async () => {
-  const dir = mkdtempSync(join(tmpdir(), "figurehead-badwidths-"));
-  try {
-    const missingPath = join(dir, "does-not-exist.json");
-    const findings = await check(tidyInboxSpec, tidyInboxSvg, { widthsUrl: pathToFileURL(missingPath) });
-    const widthFindings = findings.filter((f) => f.id === "text/fits");
-    assert.equal(widthFindings.length, 1);
-    assert.equal(widthFindings[0].level, "fail");
-    assert.match(widthFindings[0].message, /Could not read scripts\/widths\.mjs/);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
 });
 
 // ---------------------------------------------------------------------------
@@ -565,7 +528,6 @@ test('icons/distinct names a shared icon\'s owner by its positional index (e.g. 
 // ---------------------------------------------------------------------------
 
 test("measureLabel substitutes the face's average advance for a character that face's table does not measure (an em dash)", () => {
-  const widths = _internal.loadWidths();
   const faces = widths.faces;
   const withDash = _internal.measureLabel(faces, "sans-600-17", "a—b");
   const withoutDash = _internal.measureLabel(faces, "sans-600-17", "ab");
@@ -573,12 +535,10 @@ test("measureLabel substitutes the face's average advance for a character that f
 });
 
 test("text/fits passes for tidy-inbox's short flat-style card labels", () => {
-  const widths = _internal.loadWidths();
   assert.deepEqual(_internal.checkTextFits(tidyInboxSpec, widths), []);
 });
 
 test("text/fits fails when a flat handled title is too long for its 152px room", () => {
-  const widths = _internal.loadWidths();
   const spec = {
     kind: "fan",
     handled: [{ label: "This label is much too long to fit inside the card", icon: "mail" }],
@@ -589,7 +549,6 @@ test("text/fits fails when a flat handled title is too long for its 152px room",
 });
 
 test("text/fits fails when a chart-style handled sub is too long for its 220px room", () => {
-  const widths = _internal.loadWidths();
   const spec = {
     kind: "fan",
     style: "chart",
@@ -602,12 +561,10 @@ test("text/fits fails when a chart-style handled sub is too long for its 220px r
 
 test("text/fits passes the pierless golden's chart headline and subhead", () => {
   const pierlessSpec = readJson("examples/pierless/pierless.hero.json");
-  const widths = _internal.loadWidths();
   assert.deepEqual(_internal.checkTextFits(pierlessSpec, widths), []);
 });
 
 test("text/fits fails when a chart headline is too long for its 740px room", () => {
-  const widths = _internal.loadWidths();
   const spec = {
     kind: "fan",
     style: "chart",
@@ -620,7 +577,6 @@ test("text/fits fails when a chart headline is too long for its 740px room", () 
 });
 
 test("text/fits fails when a chart subhead is too long for its 740px room", () => {
-  const widths = _internal.loadWidths();
   const spec = {
     kind: "fan",
     style: "chart",
@@ -633,7 +589,6 @@ test("text/fits fails when a chart subhead is too long for its 740px room", () =
 });
 
 test("text/fits passes for a short window headline and a short inbox row label", () => {
-  const widths = _internal.loadWidths();
   const spec = {
     kind: "fan",
     style: "window",
@@ -644,7 +599,6 @@ test("text/fits passes for a short window headline and a short inbox row label",
 });
 
 test("text/fits fails when a window headline is too long for its 820px room (measured at sans-700-25)", () => {
-  const widths = _internal.loadWidths();
   const spec = {
     kind: "fan",
     style: "window",
@@ -658,7 +612,6 @@ test("text/fits fails when a window headline is too long for its 820px room (mea
 });
 
 test('text/fits fails a window inbox row label of twenty characters, too long for its 60px room (measured at sans-600-14)', () => {
-  const widths = _internal.loadWidths();
   const spec = {
     kind: "fan",
     style: "window",
@@ -679,7 +632,6 @@ test('text/fits warns, rather than failing, when scripts/widths.mjs has no measu
 });
 
 test("text/fits fails when a before-after label is too long for its 180px room", () => {
-  const widths = _internal.loadWidths();
   const spec = {
     kind: "before-after",
     before: { problems: [{ label: "This before label is far too long to fit in its allotted room", at: "fold" }] },
@@ -690,7 +642,6 @@ test("text/fits fails when a before-after label is too long for its 180px room",
 });
 
 test('text/fits passes a before-after spec with no "before" key at all, rather than crashing', () => {
-  const widths = _internal.loadWidths();
   const spec = { kind: "before-after", after: { parts: [{ label: "A short label", at: "top" }] } };
   assert.deepEqual(fails(_internal.checkTextFits(spec, widths)), []);
 });
@@ -797,6 +748,18 @@ test("register/reader-nouns passes when no label matches a repo name", () => {
     mkdirSync(join(dir, "widgets"));
     writeFileSync(join(dir, "utils.mjs"), "export function doThing() {}\n");
     const spec = { handled: [{ label: "Ship it" }, { label: "Go fast" }] };
+    assert.deepEqual(_internal.checkReaderNouns(spec, dir), []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("register/reader-nouns does not enter a folder whose name starts with a dot (a .venv's names are not the reader's)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "figurehead-nouns-dot-"));
+  try {
+    mkdirSync(join(dir, ".venv", "lib"), { recursive: true });
+    writeFileSync(join(dir, ".venv", "lib", "site.py"), "def activate():\n    pass\n");
+    const spec = { handled: [{ label: "lib" }, { label: "site" }, { label: "activate" }] };
     assert.deepEqual(_internal.checkReaderNouns(spec, dir), []);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -927,20 +890,18 @@ test("curves/no-hook ignores a <path> with no \"d\" attribute at all, rather tha
 // ---------------------------------------------------------------------------
 
 test("geometry/inside passes for readmerlin's real svg", () => {
-  const widths = _internal.loadWidths();
   assert.deepEqual(_internal.checkGeometryInside(readmerlinSvg, widths), []);
 });
 
 test("geometry/inside fails when a rect leaves the viewBox", () => {
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-labelledby="t1"><title id="t1">x</title><rect x="90" y="90" width="50" height="50"/></svg>';
-  const findings = fails(_internal.checkGeometryInside(svg, _internal.loadWidths()));
+  const findings = fails(_internal.checkGeometryInside(svg, widths));
   assert.equal(findings.length, 1);
   assert.match(findings[0].message, /leaves the viewBox/);
 });
 
 test("geometry/inside passes for pierless's real chart-style svg (headline, subhead and hub label resolve their face from their own inline attributes)", () => {
   const pierlessSvg = readText("examples/pierless/pierless.svg");
-  const widths = _internal.loadWidths();
   assert.deepEqual(_internal.checkGeometryInside(pierlessSvg, widths), []);
 });
 
@@ -955,7 +916,7 @@ test("geometry/inside reads an element's own font-weight over the class rule, an
     '<text class="serif ink" x="10" y="50" font-size="27" font-weight="700">A headline far too wide for this tiny two hundred pixel canvas</text>',
     "</svg>",
   ].join("\n");
-  const findings = fails(_internal.checkGeometryInside(svg, _internal.loadWidths()));
+  const findings = fails(_internal.checkGeometryInside(svg, widths));
   assert.equal(findings.length, 1);
   assert.match(findings[0].message, /leaves the viewBox/);
 });
@@ -968,14 +929,14 @@ test('geometry/inside measures a text-anchor="end" element from its right edge (
     '<text class="title" x="10" y="50" font-size="17" text-anchor="end">A right-aligned label far too wide for this room</text>',
     "</svg>",
   ].join("\n");
-  const findings = fails(_internal.checkGeometryInside(svg, _internal.loadWidths()));
+  const findings = fails(_internal.checkGeometryInside(svg, widths));
   assert.equal(findings.length, 1);
   assert.match(findings[0].message, /leaves the viewBox/);
 });
 
 test("geometry/inside passes with no findings, rather than crashing, when the <svg> has no viewBox attribute at all", () => {
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t1"><title id="t1">x</title><rect x="9999" y="9999" width="1" height="1"/></svg>';
-  assert.deepEqual(_internal.checkGeometryInside(svg, _internal.loadWidths()), []);
+  assert.deepEqual(_internal.checkGeometryInside(svg, widths), []);
 });
 
 test("geometry/inside reads a single-argument translate() (no y) as dy=0", () => {
@@ -987,7 +948,7 @@ test("geometry/inside reads a single-argument translate() (no y) as dy=0", () =>
   ].join("\n");
   // The <rect> sits at x=20 within the <g>; translate(90) (no y given) shifts it to x=110,
   // outside the 100-wide viewBox, but must not shift it vertically (dy=0) or crash.
-  const findings = fails(_internal.checkGeometryInside(svg, _internal.loadWidths()));
+  const findings = fails(_internal.checkGeometryInside(svg, widths));
   assert.equal(findings.length, 1);
   assert.match(findings[0].message, /leaves the viewBox/);
 });
@@ -1000,17 +961,17 @@ test("geometry/inside skips a <text> element with no class attribute at all (no 
     '<text x="9999" y="9999" font-size="17">Off canvas, but unclassed, so skipped</text>',
     "</svg>",
   ].join("\n");
-  assert.deepEqual(_internal.checkGeometryInside(svg, _internal.loadWidths()), []);
+  assert.deepEqual(_internal.checkGeometryInside(svg, widths), []);
 });
 
 test("geometry/inside reads a bare <rect/> with no x/y/width/height attributes as all zero, rather than crashing", () => {
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" role="img" aria-labelledby="t1"><title id="t1">x</title><rect/></svg>';
-  assert.deepEqual(_internal.checkGeometryInside(svg, _internal.loadWidths()), []);
+  assert.deepEqual(_internal.checkGeometryInside(svg, widths), []);
 });
 
 test("geometry/inside reads a bare <circle/> with no cx/cy/r attributes as all zero, rather than crashing", () => {
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" role="img" aria-labelledby="t1"><title id="t1">x</title><circle/></svg>';
-  assert.deepEqual(_internal.checkGeometryInside(svg, _internal.loadWidths()), []);
+  assert.deepEqual(_internal.checkGeometryInside(svg, widths), []);
 });
 
 // ---------------------------------------------------------------------------
