@@ -39,23 +39,16 @@ jobs:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
       # The same hooks contributors run locally, so CI and the pre-commit
-      # config cannot drift: gitleaks, actionlint and zizmor. gitleaks's own
-      # pre-commit hook only sees the working tree; the secrets scan step
-      # below covers the full history a hook cannot see. pipx ships
-      # preinstalled on the runner image, so this needs no extra setup step
-      # for a repo with no other Python use.
+      # config cannot drift: actionlint and zizmor. The gitleaks hook is
+      # skipped here: it only sees the working tree, and the secrets scan
+      # step below already covers the whole history, so building it from Go
+      # source on a cache miss buys nothing. It still runs locally. pipx
+      # ships preinstalled on the runner image, so this needs no extra setup
+      # step for a repo with no other Python use.
       - name: pre-commit hooks
+        env:
+          SKIP: gitleaks
         run: pipx run pre-commit run --all-files --show-diff-on-failure
-      # pinact has no pre-commit hook of its own to pin to, so it runs as its
-      # own step: every `uses:` must be a full commit SHA, and that SHA must
-      # actually be the commit the trailing version comment names, never a
-      # hand-edited or stale one. fix: "false" only checks; it never rewrites
-      # a workflow file or pushes a commit.
-      - name: verify actions are pinned
-        uses: suzuki-shunsuke/pinact-action@b1a1f46bb10f2908950d95f626ca8cc109e2cf7d # v3.1.0
-        with:
-          fix: "false"
-          verify: "true"
       - name: secrets scan
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
@@ -65,6 +58,26 @@ jobs:
           node-version: "22"
       - name: every script parses
         run: for f in scripts/*.mjs; do node --check "$f"; done
+
+  # pinact has no pre-commit hook of its own to pin to, so it runs as its
+  # own job, beside checks rather than after it: every `uses:` must be a full
+  # commit SHA, and that SHA must actually be the commit the trailing version
+  # comment names, never a hand-edited or stale one. fix: "false" only
+  # checks; it never rewrites a workflow file or pushes a commit.
+  pinact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: verify actions are pinned
+        uses: suzuki-shunsuke/pinact-action@b1a1f46bb10f2908950d95f626ca8cc109e2cf7d # v3.1.0
+        with:
+          fix: "false"
+          verify: "true"
 
   # 100% on every metric and the newest release. There is nothing to install:
   # the skill has no dependencies, so there is no npm ci and no lockfile.
@@ -116,7 +129,7 @@ jobs:
 
   # The one context the branch ruleset requires.
   ci:
-    needs: [checks, test]
+    needs: [checks, pinact, test]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
