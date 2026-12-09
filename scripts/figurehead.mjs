@@ -2,9 +2,10 @@
 // Draws a hero SVG from its spec. A hero takes the shape of the product's own verb, so there is more than one layout:
 //   "fan"          many scattered things gathered into one: sources, what gets handled fanning out, the one deliverable
 //   "before-after" one thing made better: the page the reader has, the page they wanted, the differences called out
-// Each kind can be drawn in one of two styles:
-//   "flat"  readmerlin's current look: slate and one amber accent, outline icons, no fills.
-//   "chart" the pierless look: a hand-inked nautical chart, described in references/contract.md.
+// A fan is drawn in one of three styles; a before-after is drawn flat only:
+//   "flat"   readmerlin's current look: slate and one amber accent, outline icons, no fills.
+//   "chart"  the pierless look: a hand-inked nautical chart, described in references/contract.md.
+//   "window" the receipts look: an automation between two app surfaces, described in references/contract.md.
 // Usage: node scripts/figurehead.mjs render <spec.hero.json> [--out <file.svg>]
 //        node scripts/figurehead.mjs check <spec.hero.json> <file.svg> [--repo <dir>]
 //        node scripts/figurehead.mjs goldens
@@ -18,7 +19,7 @@ import { readFileSync, writeFileSync, readdirSync, statSync, realpathSync } from
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { dirname, resolve, join } from "node:path";
 import { parseArgs } from "node:util";
-import { TOP_COMMON, TOP_FAN, TOP_BEFORE_AFTER, THEMES, FIELDS } from "./spec-fields.mjs";
+import { THEMES, checkSpecShape } from "./spec-fields.mjs";
 import { esc } from "./components/esc.mjs";
 import { glyph } from "./components/glyphs.mjs";
 import { svgHead } from "./components/svg-shell.mjs";
@@ -40,53 +41,6 @@ import { beforePage, foldLine, problemMarks, afterPage, partMarks } from "./comp
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 const SERIF = 'Georgia, "Iowan Old Style", Palatino, "Palatino Linotype", "Times New Roman", serif';
 const HAND = '"Bradley Hand", "Segoe Print", "Chalkboard SE", cursive';
-
-// ---------------------------------------------------------------------------
-// Spec validation. Unknown fields are an error naming the field; anything the
-// brief's wording rules say about labels (length, register, distinctness) is
-// a check (scripts/check.mjs), not a render error.
-// ---------------------------------------------------------------------------
-function checkKeys(obj, allowed, where) {
-  if (!obj || typeof obj !== "object") return;
-  for (const key of Object.keys(obj)) {
-    if (!allowed.includes(key)) throw new Error(`Unknown field "${key}" in ${where}. Known: ${allowed.join(", ")}.`);
-  }
-}
-
-function validateSpec(spec) {
-  const isBeforeAfter = spec.kind === "before-after";
-  checkKeys(spec, [...TOP_COMMON, ...(isBeforeAfter ? TOP_BEFORE_AFTER : TOP_FAN)], "the spec");
-
-  if (isBeforeAfter) {
-    if (spec.before) {
-      checkKeys(spec.before, FIELDS.before, "before");
-      for (const p of spec.before.problems ?? []) checkKeys(p, FIELDS.problem, "a before problem");
-    }
-    if (spec.by) checkKeys(spec.by, FIELDS.by, "by");
-    if (spec.after) {
-      checkKeys(spec.after, FIELDS.after, "after");
-      for (const p of spec.after.parts ?? []) checkKeys(p, FIELDS.part, "an after part");
-    }
-    return;
-  }
-
-  if (spec.source) checkKeys(spec.source, FIELDS.source, "source");
-  for (const s of spec.sources ?? []) checkKeys(s, FIELDS.sourceItem, "a source");
-  if (spec.hub) checkKeys(spec.hub, FIELDS.hub, "hub");
-  for (const h of spec.handled ?? []) {
-    checkKeys(h, FIELDS.handledItem, "a handled item");
-    if (h.theme && !THEMES.includes(h.theme)) throw new Error(`Unknown theme "${h.theme}" on "${h.label}". Known: ${THEMES.join(", ")}.`);
-  }
-  if (spec.deliverable) checkKeys(spec.deliverable, FIELDS.deliverable, "deliverable");
-}
-
-// A render-time guard against a label that cannot fit the box the spec vocabulary promises it. This is a coarse
-// character count (the numbers the brief measured for the chart style's cards), not the precise, browser-measured
-// check in scripts/check.mjs; it exists so a spec author sees the failure immediately, named, instead of a
-// silently clipped card.
-function assertFits(text, max, where) {
-  if (String(text).length > max) throw new Error(`Label "${text}" does not fit its ${where} (max ${max} characters).`);
-}
 
 // ---------------------------------------------------------------------------
 // The flat style. This is readmerlin's current look and its output for the
@@ -133,20 +87,8 @@ function head(o, spec, height) {
   );
 }
 
-// Two problems (or two parts) tied to the same place would draw their marks and leaders on top of each other;
-// refused by name instead of silently overlapping.
-function assertDistinctAt(items, where) {
-  const seen = new Set();
-  for (const item of items ?? []) {
-    if (seen.has(item.at)) throw new Error(`Two ${where} share the place "${item.at}".`);
-    seen.add(item.at);
-  }
-}
-
 // One thing made better. Left: the page the reader has, long, its faults marked in their words. Right: the short page they wanted, its parts named.
 function renderBeforeAfter(spec) {
-  assertDistinctAt(spec.before?.problems, "problems");
-  assertDistinctAt(spec.after?.parts, "parts");
   const o = [];
   const H = 490;
   head(o, spec, H);
@@ -203,7 +145,7 @@ function renderFanFlat(spec) {
   const height = Math.max(rowsHeight, FLAT_MIN_HEIGHT);
   const mid = Math.round(height / 2);
   const rowTop = 22 + Math.round((height - rowsHeight) / 2);
-  const sources = spec.sources ?? (spec.source ? [spec.source] : []);
+  const sources = spec.sources ?? [spec.source];
   const k = sources.length;
   const gap = k <= 2 ? 200 : 140;
   const o = [];
@@ -334,26 +276,7 @@ function chartWavesAndBoat(o, delta) {
   for (const line of sailboat({ delta })) o.push(line);
 }
 
-// The chart headline's coarse per-character room, the same kind of rule assertFits uses for card labels: an
-// estimate of Georgia bold's width at 27px (about 10.5px/char), with the canvas's 40px margin on each side.
-function assertHeadlineFits(headline) {
-  const CHARS_PER_PX = 10.5;
-  const MARGIN = 40;
-  const maxChars = Math.floor((CHART_W - 2 * MARGIN) / CHARS_PER_PX);
-  assertFits(headline, maxChars, "headline");
-}
-
-// The chart style draws exactly one source (in the browser-chrome card) and one hub (the coiled-rope ring); it
-// has no separate deliverable card at all. A spec written for the flat style's shape — several `sources`, a
-// `deliverable`, no `hub` — would otherwise render with those pieces silently missing instead of refusing by name.
-function assertChartShape(spec) {
-  if (spec.sources) throw new Error('Field "sources" is not drawn by the chart style; chart draws one source. Use "source" instead, or set style to "flat".');
-  if (spec.deliverable) throw new Error('Field "deliverable" is not drawn by the chart style; that field is flat-style only. Set style to "flat", or drop "deliverable".');
-  if (!spec.hub) throw new Error('The chart style needs a "hub" to draw; none was given.');
-}
-
 function renderFanChart(spec) {
-  assertChartShape(spec);
   const o = [];
 
   // The layout: how tall the canvas needs to be, and where the hub sits, both driven by the handled-item count
@@ -363,7 +286,7 @@ function renderFanChart(spec) {
   // pierless's own gap. `delta` (0 at the pierless four-item count) is how far the sea, its foam, the sailboat,
   // the soundings and the vignette all shift down to follow. At four items this reproduces the fixed 820x500
   // canvas byte for byte: same 255 hub, same 446 wave line, same 500 height.
-  const handled = spec.handled ?? [];
+  const handled = spec.handled;
   const n = handled.length;
   const gapY = 85;
   const cardH = 66;
@@ -373,7 +296,6 @@ function renderFanChart(spec) {
   const handledOffsets = handled.map((_, i) => (i - (n - 1) / 2) * gapY);
   const moreOffset = spec.more ? (n - (n - 1) / 2) * gapY : null;
   const allOffsets = moreOffset === null ? handledOffsets : [...handledOffsets, moreOffset];
-  if (allOffsets.length === 0) allOffsets.push(0);
   const minOffset = Math.min(...allOffsets);
   const maxOffset = Math.max(...allOffsets);
   const hubCy = TOP_ANCHOR - minOffset + cardH / 2;
@@ -386,17 +308,14 @@ function renderFanChart(spec) {
   chartHead(o, spec, height);
   chartScene(o, height, delta);
 
-  const hub = spec.hub; // assertChartShape has already required this.
-  if (spec.headline) assertHeadlineFits(spec.headline);
+  const hub = spec.hub;
   for (const line of chartHeadlineBlock({ headline: spec.headline, subhead: spec.subhead, brandWord: hub.label })) o.push(line);
 
   // The source: the one thing the reader does, drawn as a browser chrome with a green button.
-  const source = spec.source ?? (spec.sources ?? [])[0];
-  if (source) {
-    for (const line of chartSourceCard({ icon: source.icon, label: source.label, note: source.note })) o.push(line);
-    // The source card itself never moves; only the end tied to the hub follows it when the hub does.
-    o.push(`  <g filter="url(#rough)">${ropeLink({ x1: 272, y1: 255, c1x: 295, c1y: 248, c2x: 314, c2y: hubCy + 7, x2: 334, y2: hubCy })}</g>`);
-  }
+  const source = spec.source;
+  for (const line of chartSourceCard({ icon: source.icon, label: source.label, note: source.note })) o.push(line);
+  // The source card itself never moves; only the end tied to the hub follows it when the hub does.
+  o.push(`  <g filter="url(#rough)">${ropeLink({ x1: 272, y1: 255, c1x: 295, c1y: 248, c2x: 314, c2y: hubCy + 7, x2: 334, y2: hubCy })}</g>`);
 
   // The hub: the product's own mark, inside a coiled rope ring.
   for (const line of chartHub({ cx: HUB.cx, cy: HUB.cy, r: HUB.r, ring: HUB.ring, icon: hub.icon, label: hub.label })) o.push(line);
@@ -429,8 +348,6 @@ function renderFanChart(spec) {
     const theme = h.theme ?? THEMES[i % THEMES.length];
     const p = positions[i];
     const tilt = CARD_TILT[i % CARD_TILT.length];
-    assertFits(h.label, 24, "card");
-    if (h.sub) assertFits(h.sub, 32, "card");
     for (const line of chartHandledCard({ cx: p.cx, cy: p.cy, w: cardW, h: cardH, tilt, theme, icon: h.icon, label: h.label, sub: h.sub })) o.push(line);
   });
 
@@ -539,27 +456,10 @@ function windowHead(o, spec, height) {
   );
 }
 
-// The window style draws exactly two sources (the inbox panel, then the calendar panel), a
-// hub disc and a stacked deliverable sheet; it has no single "source" or handwritten "aside",
-// and its rows are not themed. A spec written for another style's shape would otherwise render
-// with pieces silently missing (or a theme silently ignored) instead of refusing by name.
-function assertWindowShape(spec) {
-  if (spec.source) throw new Error('Field "source" is not drawn by the window style; window draws two "sources" (an inbox panel, then a calendar panel). Use "sources" instead, or set style to "flat" or "chart".');
-  if (spec.aside) throw new Error('Field "aside" is not drawn by the window style; that field is chart-style only. Set style to "chart", or drop "aside".');
-  if (!spec.sources) throw new Error('The window style needs "sources" (an inbox panel, then a calendar panel) to draw; none was given.');
-  if (spec.sources.length !== 2) throw new Error(`The window style needs exactly two "sources" (an inbox panel, then a calendar panel); got ${spec.sources.length}.`);
-  if (!spec.hub) throw new Error('The window style needs a "hub" to draw; none was given.');
-  if (!spec.deliverable) throw new Error('The window style needs a "deliverable" to draw; none was given.');
-  for (const h of spec.handled ?? []) {
-    if (h.theme) throw new Error(`Field "theme" on "${h.label}" is not drawn by the window style; window's rows are not themed. Drop "theme", or set style to "chart".`);
-  }
-}
-
 function renderFanWindow(spec) {
-  assertWindowShape(spec);
   const o = [];
 
-  const rows = [...(spec.handled ?? []).map((h) => ({ ...h, more: false })), ...(spec.more ? [{ label: "and more", icon: "more", more: true }] : [])];
+  const rows = [...spec.handled.map((h) => ({ ...h, more: false })), ...(spec.more ? [{ label: "and more", icon: "more", more: true }] : [])];
   const n = rows.length;
 
   const inboxH = WINDOW_HEADER_SPACE + WINDOW_ROW_H * n + WINDOW_FOOTER_PAD;
@@ -640,8 +540,11 @@ function renderFanWindow(spec) {
 // ---------------------------------------------------------------------------
 // Entry points
 // ---------------------------------------------------------------------------
+// The spec's shape is judged by scripts/spec-fields.mjs alone; its first fail stops the render by name.
+// How well a label fits its room is a check (scripts/check.mjs), not a render error.
 export function render(spec) {
-  validateSpec(spec);
+  const fail = checkSpecShape(spec).find((f) => f.level === "fail");
+  if (fail) throw new Error(`${fail.message} ${fail.repair}`);
   if (spec.kind === "before-after") return renderBeforeAfter(spec);
   if (spec.style === "chart") return renderFanChart(spec);
   if (spec.style === "window") return renderFanWindow(spec);
