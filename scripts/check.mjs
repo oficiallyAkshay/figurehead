@@ -12,14 +12,14 @@
 //
 // Zero dependencies, Node 20+, ESM.
 import { readFileSync, readdirSync, realpathSync } from "node:fs";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { labels } from "./components/labels.mjs";
 import { checkSpecShape, isPlainObject } from "./spec-fields.mjs";
 import { ROOMS } from "./components/rooms.mjs";
-import { ICONS as defaultIcons } from "./icons.mjs";
-import defaultWidths from "./widths.mjs";
+import { ICONS } from "./icons.mjs";
+import widths from "./widths.mjs";
 
 // ---------------------------------------------------------------------------
 // Small shared helpers
@@ -55,14 +55,6 @@ function stripTags(s) {
   return out;
 }
 
-// widthsUrl is injectable so a test can point this at a broken or missing
-// JSON file without touching the repo's own scripts/widths.mjs; real callers
-// never pass it, so they always get the statically imported default, which a
-// bundler inlines so the bundled check runs from one file.
-function loadWidths(widthsUrl) {
-  return widthsUrl ? JSON.parse(readFileSync(fileURLToPath(widthsUrl), "utf8")) : defaultWidths;
-}
-
 /** Sum a label's advance in one measured face; unknown characters get the face's average advance. Returns null if the face isn't measured. */
 function measureLabel(faces, faceKey, text) {
   const face = faces?.[faceKey];
@@ -78,25 +70,6 @@ function measureLabel(faces, faceKey, text) {
 // ---------------------------------------------------------------------------
 // icons/known, icons/distinct
 // ---------------------------------------------------------------------------
-
-/** Loads the known icon-name list from scripts/icons.mjs, the renderer builder's
- * permanently-owned single source of truth (one entry per name). A missing or
- * broken import is a clear thrown error rather than a crash at module load.
- * iconsUrl is injectable the same way widthsUrl is above, for the same reason:
- * a test can point this at a broken or missing module without touching the
- * repo's own scripts/icons.mjs; real callers never pass it. */
-async function loadIconNames(iconsUrl) {
-  let mod = { ICONS: defaultIcons };
-  try {
-    if (iconsUrl) mod = await import(iconsUrl);
-  } catch (err) {
-    throw new Error(`Could not load scripts/icons.mjs: ${err.message}`);
-  }
-  if (!mod.ICONS || typeof mod.ICONS !== "object") {
-    throw new Error("scripts/icons.mjs does not export an ICONS object.");
-  }
-  return Object.keys(mod.ICONS);
-}
 
 function collectIconUses(spec) {
   const uses = [];
@@ -237,7 +210,6 @@ function checkSpecAgrees(spec, svg) {
 
 function collectReaderNouns(repoDir) {
   const nouns = new Set();
-  const skipDirs = new Set(["node_modules", ".git", ".claude"]);
   const codeExts = new Set([".mjs", ".js", ".ts", ".py"]);
   // "function" alone also covers "export function", "async function" and "export async function".
   const identRe = /\b(?:function|export const|def|class)\s+([A-Za-z_$][\w$]*)/g;
@@ -250,9 +222,9 @@ function collectReaderNouns(repoDir) {
       return;
     }
     for (const entry of entries) {
-      if (skipDirs.has(entry.name)) continue;
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
+        if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
         nouns.add(entry.name.toLowerCase());
         walk(full);
       } else if (entry.isFile()) {
@@ -457,7 +429,7 @@ function checkGeometryInside(svg, widths) {
   const maxY = minY + vh;
   const TOL = 1;
   const rules = parseStyleRules(svg);
-  const faces = widths?.faces ?? {};
+  const faces = widths.faces;
 
   const outOf = (x0, y0, x1, y1, where) => {
     if (x0 < minX - TOL || y0 < minY - TOL || x1 > maxX + TOL || y1 > maxY + TOL) {
@@ -663,22 +635,9 @@ export async function check(spec, svg, options = {}) {
 
   findings.push(...checkSpecShape(spec));
 
-  let iconNames = null;
-  try {
-    iconNames = await loadIconNames(options.iconsUrl);
-  } catch (err) {
-    findings.push({ id: "icons/known", level: "fail", message: err.message, repair: "Add scripts/icons.mjs exporting an ICONS object." });
-  }
-  if (iconNames) findings.push(...checkIconsKnown(spec, iconNames));
+  findings.push(...checkIconsKnown(spec, Object.keys(ICONS)));
   findings.push(...checkIconsDistinct(spec));
-
-  let widths = null;
-  try {
-    widths = loadWidths(options.widthsUrl);
-  } catch (err) {
-    findings.push({ id: "text/fits", level: "fail", message: `Could not read scripts/widths.mjs: ${err.message}`, repair: "Commit scripts/widths.mjs with the measured advances." });
-  }
-  if (widths) findings.push(...checkTextFits(spec, widths));
+  findings.push(...checkTextFits(spec, widths));
 
   findings.push(...checkSpecAgrees(spec, svg));
   findings.push(...checkReaderNouns(spec, options.repo));
@@ -700,8 +659,6 @@ export const _internal = {
   checkCurvesNoHook,
   checkGeometryInside,
   checkXmlValid,
-  loadIconNames,
-  loadWidths,
   measureLabel,
   stripTags,
 };
