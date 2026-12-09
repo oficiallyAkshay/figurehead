@@ -766,6 +766,19 @@ test("register/reader-nouns does not enter a folder whose name starts with a dot
   }
 });
 
+// The CI checkout has no node_modules folder, so only this fixture hits that skip there.
+test("register/reader-nouns does not enter a node_modules folder (a dependency's names are not the reader's)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "figurehead-nouns-deps-"));
+  try {
+    mkdirSync(join(dir, "node_modules", "leftpad"), { recursive: true });
+    writeFileSync(join(dir, "node_modules", "leftpad", "pad.mjs"), "export function padLeft() {}\n");
+    const spec = { handled: [{ label: "leftpad" }, { label: "pad" }, { label: "padLeft" }] };
+    assert.deepEqual(_internal.checkReaderNouns(spec, dir), []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("register/reader-nouns checks a repeated label only once (its second occurrence is deduplicated, not double-reported)", () => {
   const dir = mkdtempSync(join(tmpdir(), "figurehead-nouns-dedup-"));
   try {
