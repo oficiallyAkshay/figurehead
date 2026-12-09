@@ -193,11 +193,16 @@ function renderBeforeAfter(spec) {
 
 // Many scattered things gathered into one, drawn flat: sources on the left, what gets handled fanning out in the
 // middle, the one deliverable on the right.
+const FLAT_MIN_HEIGHT = 398;
 function renderFanFlat(spec) {
   const rows = [...spec.handled.map((h) => ({ ...h, more: false })), ...(spec.more ? [{ label: "and more", icon: "more", more: true }] : [])];
   const n = rows.length;
-  const height = 22 + 54 * n + 16;
+  // The canvas fits the rows, but never less than the deliverable page: it starts 158 above the middle and
+  // its backing line ends about 194 below it, plus a small margin. Fewer rows sit centred on the middle.
+  const rowsHeight = 22 + 54 * n + 16;
+  const height = Math.max(rowsHeight, FLAT_MIN_HEIGHT);
   const mid = Math.round(height / 2);
+  const rowTop = 22 + Math.round((height - rowsHeight) / 2);
   const sources = spec.sources ?? (spec.source ? [spec.source] : []);
   const k = sources.length;
   const gap = k <= 2 ? 200 : 140;
@@ -216,13 +221,13 @@ function renderFanFlat(spec) {
 
   rows.forEach((r, i) => {
     const x = 443 + 14 * Math.min(i, n - 1 - i, 3);
-    const y = 22 + 54 * i;
+    const y = rowTop + 54 * i;
     o.push(`  ${flowCurve({ x1: 358, y1: mid, c1x: 412, c1y: mid, c2x: 422, c2y: y + 20, x2: x - 6, y2: y + 20, marker: true })}`);
     for (const line of flatCard({ x, y, icon: r.icon, label: r.label, more: r.more })) o.push(line);
   });
   rows.forEach((_, i) => {
     const x = 443 + 14 * Math.min(i, n - 1 - i, 3) + 210;
-    const y = 22 + 54 * i + 20;
+    const y = rowTop + 54 * i + 20;
     o.push(`  ${flowCurve({ x1: x, y1: y, c1x: x + 60, c1y: y, c2x: 780, c2y: mid, x2: 844, y2: mid })}`);
   });
   o.push(`  <circle class="dot" cx="850" cy="${mid}" r="6"/>`);

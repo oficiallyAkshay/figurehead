@@ -8,6 +8,7 @@ import { dirname, resolve, join } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { render } from "../scripts/figurehead.mjs";
+import { check } from "../scripts/check.mjs";
 import { ICONS } from "../scripts/icons.mjs";
 import { esc } from "../scripts/components/esc.mjs";
 import { labels } from "../scripts/components/labels.mjs";
@@ -742,3 +743,20 @@ test("labels() walks every labelled key, and leaves out the keys it is told to s
   assert.deepEqual(labels(spec), ["T", "Inbox", "receipts", "Tool", "a sweep"]);
   assert.deepEqual(labels(spec, ["gives", "with"]), ["T", "Inbox", "Tool"]);
 });
+
+// The flat style used to size its canvas from the row count alone, so with 3 to 5 rows the deliverable page
+// (and its label and backing line underneath) hung below the viewBox. Its height is now floored to fit the page.
+for (const n of [3, 4, 5]) {
+  test(`a flat fan spec with ${n} handled items keeps every element inside the viewBox`, async () => {
+    const icons = ["mail", "calendar", "bell", "car", "anchor"];
+    const spec = {
+      title: "t",
+      sources: [{ label: "Inbox", icon: "sparkles" }],
+      handled: icons.slice(0, n).map((icon, i) => ({ label: `item ${i}`, icon })),
+      deliverable: { label: "one claim", kind: "table", backing: "every receipt behind it" },
+    };
+    const findings = await check(spec, render(spec));
+    const outside = findings.filter((f) => f.id === "geometry/inside" && f.level === "fail");
+    assert.deepEqual(outside, [], outside.map((f) => f.message).join("\n"));
+  });
+}
