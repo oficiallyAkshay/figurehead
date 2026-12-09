@@ -95,5 +95,5 @@ Each has an id, a level (fail or warn), a message and a repair line, printed one
 | `geometry/inside` | a rect, circle or measured text box leaves the viewBox; `<path>` geometry is not checked |
 | `xml/valid` | the SVG is not well formed, or lacks a title, `role="img"` and `aria-labelledby` |
 
-`text/fits` reads `scripts/widths.mjs`, a module whose default export is the data, so a bundler can put it into one file with the check. That file holds, for each face the renderer uses (sans, serif, hand) and each size, the advance of every printable ASCII character, measured once in a browser and committed, with the measurement method written at the top of `scripts/check.mjs`.
+`text/fits` reads `scripts/widths.mjs`, a module whose default export is the data, so a bundler can put it into one file with the check. That file holds, for each face the renderer uses (sans, serif, hand) and each size, the advance of every printable ASCII character, measured once in a browser and committed, with the measurement method written in its own `method` field.
 
