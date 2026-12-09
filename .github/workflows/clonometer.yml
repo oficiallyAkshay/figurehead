@@ -1,5 +1,6 @@
-# GitHub keeps clone traffic for fourteen days. clonometer reads it daily and
-# keeps a lifetime ledger on the badges branch, which the README badge reads.
+# GitHub keeps clone traffic for fourteen days. clonometer is started every
+# hour, at minute 17, to read it, and keeps a lifetime ledger on the badges
+# branch, which the README badge reads.
 # GitHub disables a scheduled workflow on a public repository after 60 days
 # with no commit; any commit on any branch resets that clock.
 name: clonometer
