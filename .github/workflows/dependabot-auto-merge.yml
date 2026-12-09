@@ -1,8 +1,9 @@
 # A scheduled workflow on a public repository is disabled after 60 days
-# without a commit, and clonometer.yml (which runs daily to keep the clone
-# count on the badges branch current) would go quiet along with it. Arming
-# auto-merge on every Dependabot pull request keeps commits landing on main
-# on their own, which resets that clock without anyone watching for it.
+# without a commit, and clonometer.yml (which is started every hour to keep
+# the clone count on the badges branch current) would go quiet along with
+# it. Arming auto-merge on every Dependabot pull request keeps commits
+# landing on main on their own, which resets that clock without anyone
+# watching for it.
 # Auto-merge only arms the merge: the branch ruleset's required `ci` check
 # still has to pass before GitHub actually merges anything, which now
 # includes the coverage gate at 100% lines, branches and functions on

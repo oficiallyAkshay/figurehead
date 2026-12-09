@@ -24,7 +24,7 @@ npm run test:coverage
 pipx run pre-commit run --all-files --show-diff-on-failure
 ```
 
-Node 20 or newer. Nothing to install. `npm run test:coverage` needs Node 22 or newer; Node 20's `--test-coverage-lines`/`--test-coverage-branches`/`--test-coverage-functions` flags do not exist yet, even on its latest patch.
+Node 20 or newer. The scripts need nothing installed. `test/bundle.test.mjs` fetches esbuild with npx while it runs, so the test suite needs network access. `npm run test:coverage` needs Node 22 or newer; Node 20's `--test-coverage-lines`/`--test-coverage-branches`/`--test-coverage-functions` flags do not exist yet, even on its latest patch.
 
 ## What CI runs
 
@@ -34,7 +34,7 @@ Node 20 or newer. Nothing to install. `npm run test:coverage` needs Node 22 or n
 | `test` on Node 20 and 22 | the suite, which rebuilds every example in `examples/` from its spec and fails on a byte of drift; the Node 22 leg also gates on coverage of `scripts/**` staying at 100% lines, 100% branches and 100% functions |
 | `ci` | the one context the branch ruleset requires; green only when both jobs are |
 
-`clonometer` runs daily and keeps a lifetime clone count on the `badges` branch. Nothing here phones home from a user's machine. Its `TRAFFIC_TOKEN` secret is a fine-grained token scoped to this one repository, with Contents write and Administration read.
+`clonometer` is started every hour, at minute 17, and keeps a lifetime clone count on the `badges` branch. Nothing here phones home from a user's machine. Its `TRAFFIC_TOKEN` secret is a fine-grained token scoped to this one repository, with Contents write and Administration read.
 
 Dependabot pull requests and agent pull requests may auto-merge once the required `ci` check passes.
 
@@ -53,4 +53,4 @@ Dependabot pull requests and agent pull requests may auto-merge once the require
 
 ## How it fits together
 
-Step A writes a concept statement from the repo. Step B picks a shape and a world, writes `<name>.hero.json` beside the SVG, renders, checks, and shows the picture before anything is committed. `references/contract.md` fixes the spec, the styles, the goldens, the CLI and the checks. `scripts/figurehead.mjs` renders, `scripts/check.mjs` checks, `scripts/widths.json` holds measured character advances so text fit is arithmetic rather than a guess.
+Step A writes a concept statement from the repo. Step B picks a shape and a world, writes `<name>.hero.json` beside the SVG, renders, checks, and shows the picture before anything is committed. `references/contract.md` fixes the spec, the styles, the goldens, the CLI and the checks. `scripts/figurehead.mjs` renders, `scripts/check.mjs` checks, `scripts/widths.mjs` holds measured character advances so text fit is arithmetic rather than a guess.
