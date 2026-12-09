@@ -1,4 +1,5 @@
-# The same hooks CI runs, run here through pre-commit. gitleaks, actionlint
+# The same hooks CI runs, run here through pre-commit (CI skips the gitleaks
+# hook, since its own secrets scan covers the whole history). gitleaks, actionlint
 # and zizmor are standalone tools pre-commit installs on its own; figurehead
 # has no other language pre-commit would gate, since the suite already runs
 # in CI.
