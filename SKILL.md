@@ -26,7 +26,7 @@ Read the repo's README, SKILL or manifest and its one-line description. Write, i
 - three to five parts, each a two or three word title plus a subtitle naming the concrete object of the verb, ordered by value
 - the one part that carries the surprise
 
-Apply the litmus test in `references/concept.md` before going on: if an engineer would sketch the same picture to explain the architecture to another engineer, it is mechanism and does not belong here. Show the statement in chat and wait for the owner's word. Do not start Step B until they answer.
+Apply the litmus test in `references/concept.md` before going on. Show the statement in chat and wait for the owner's word. Do not start Step B until they answer.
 
 **Step B. Shape and render.**
 
@@ -34,7 +34,7 @@ Answer the three questions in `references/shape.md` to choose `kind`.
 
 Then choose a `style`. Every hero gets one on purpose; `style` is never left out of the spec, and `flat` is never chosen just because it is the default. Read `references/style.md` for what each named style draws and where it fits, starting with "Choosing a world". Use `flat` only for compatibility, when the hero already renders flat and must not move, such as readmerlin's and tidy-inbox's goldens. Otherwise, find the style in the world the product's own name or job gives: pierless is a harbour, so `chart`.
 
-When no existing style fits that world, say so in chat: name the world in one sentence and wait for the owner to accept it before drawing anything. A receipts tool's own feeling is efficiency, structure and time back, not water, so its world is its own two app surfaces, an inbox list and a calendar month with the trip dates highlighted, in an interface register with one accent and no texture, not `chart`; that world was proposed and accepted before anything was drawn. Naming a world is not the same as naming a style: a style earned this way, `window` for the receipts tool, is added to the renderer properly, with its own name and its own golden, per `references/style.md`'s "earning a new style" section. The renderer draws `chart`, `window` and `flat`. A style is never faked by reusing the nearest existing one's scene with new words.
+When no existing style fits that world, say so in chat: name the world in one sentence and wait for the owner to accept it before drawing anything. Naming a world is not the same as naming a style: a style earned this way, `window` for the receipts tool, is added to the renderer properly, with its own name and its own golden, per `references/style.md`'s "earning a new style" section. The renderer draws `chart`, `window` and `flat`. A style is never faked by reusing the nearest existing one's scene with new words.
 
 Write `<name>.hero.json` beside where the SVG will live, using only the fields the contract defines, the chosen `style`, and icons listed in `references/icons.md`.
 

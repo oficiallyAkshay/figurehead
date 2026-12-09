@@ -670,7 +670,7 @@ test('text/fits fails a window inbox row label of twenty characters, too long fo
   assert.match(findings[0].message, /does not fit the 60px room/);
 });
 
-test('text/fits warns, rather than failing, when scripts/widths.json has no measured face for the room being checked', () => {
+test('text/fits warns, rather than failing, when scripts/widths.mjs has no measured face for the room being checked', () => {
   const spec = { kind: "fan", style: "chart", headline: "A short headline" };
   const findings = _internal.checkTextFits(spec, { faces: {} });
   assert.equal(findings.length, 1);

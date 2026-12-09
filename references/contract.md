@@ -1,33 +1,27 @@
 # Contract
 
-The shared file. The conductor owns it. Builders read it, build to it, and do not change it; a builder who finds it wrong says so in the PR body and the conductor changes it for everyone.
-
-The brief for everything here is `FIGUREHEAD-HANDOFF.md` in the owner's `_handoff` folder (outside this repo). Its philosophy, wording rules, style rules, palette and technical rules apply. This file fixes only what two builders must agree on.
-
 ## What figurehead is
 
 An agent skill. Not a package. Installed with `npx skills add oficiallyAkshay/figurehead`, which copies this folder. Its scripts run with `node` from wherever the folder landed and need nothing installed. There is no npm publish, no `bin`, no Action.
 
-## Layout and ownership
+## Layout
 
-| Path | Owner | What it is |
-| --- | --- | --- |
-| `SKILL.md` | skill builder (body only; front matter is fixed) | The skill: step A writes the concept statement, step B picks the shape and renders |
-| `references/concept.md` | skill builder | How to write a concept statement: outcome, three to five parts, one deeper layer; the litmus test |
-| `references/shape.md` | skill builder | The three questions that map a statement to a shape; the wording rules for cards |
-| `references/style.md` | skill builder | The three styles, when each applies, the palette, what "handmade not craftbook" means |
-| `references/icons.md` | renderer builder | The published icon list, generated from `scripts/icons.mjs` by a test that fails when they differ |
-| `scripts/figurehead.mjs` | renderer builder | The CLI and the `render(spec)` export. Seeded from readmerlin's `hero-svg.mjs`; that history is kept |
-| `scripts/icons.mjs` | renderer builder | The icon subset, one entry per name |
-| `scripts/check.mjs` | checks builder | The `check(spec, svg, options)` export and the check rules |
-| `scripts/spec-fields.mjs` | renderer builder | The spec's allowed fields and themes, the one list both commands read |
-| `scripts/widths.mjs` | checks builder | Measured character advances for the faces and sizes the renderer uses |
-| `test/render.test.mjs` | renderer builder | Goldens rebuild byte for byte; unknown icon refused; determinism |
-| `test/check.test.mjs` | checks builder | Every rule has a passing and a failing fixture |
-| `examples/<name>/` | renderer builder | Goldens, see below |
-| `.github/`, `README.md`, `package.json`, this file | conductor | |
-
-One worktree and one branch per PR, created from the repo root: `git worktree add .claude/worktrees/<name> -b claude/<name>`. Never touch a file outside your rows. Never arm auto-merge. This rule binds builder sessions only.
+| Path | What it is |
+| --- | --- |
+| `SKILL.md` | The skill: step A writes the concept statement, step B picks the shape and renders |
+| `references/concept.md` | How to write a concept statement: outcome, three to five parts, one deeper layer; the litmus test |
+| `references/shape.md` | The three questions that map a statement to a shape; the wording rules for cards |
+| `references/style.md` | The three styles, when each applies, the palette, what "handmade not craftbook" means |
+| `references/icons.md` | The published icon list, generated from `scripts/icons.mjs` by a test that fails when they differ |
+| `scripts/figurehead.mjs` | The CLI and the `render(spec)` export. Seeded from readmerlin's `hero-svg.mjs`; that history is kept |
+| `scripts/icons.mjs` | The icon subset, one entry per name |
+| `scripts/check.mjs` | The `check(spec, svg, options)` export and the check rules |
+| `scripts/spec-fields.mjs` | The spec's allowed fields and themes, the one list both commands read |
+| `scripts/widths.mjs` | Measured character advances for the faces and sizes the renderer uses |
+| `test/render.test.mjs` | Goldens rebuild byte for byte; unknown icon refused; determinism |
+| `test/check.test.mjs` | Every rule has a passing and a failing fixture |
+| `examples/<name>/` | Goldens, see below |
+| `.github/`, `README.md`, `package.json`, this file | CI, the package manifest, the readme and this contract |
 
 ## The spec
 
@@ -74,8 +68,6 @@ Unknown fields are an error. Unknown icon names are an error naming the known li
 | `pierless` | the spec pierless already has | the renderer's own output in `chart` style, committed once the owner accepts it in chat; `reference.svg` is hand-made and never a byte golden |
 | `receipts` | the tidy-inbox spec with `window`, a headline and a subhead | the renderer's own output in `window` style; `reference.svg` is hand-made, accepted by the owner, never a byte golden |
 
-The conductor looks at every golden rendered, at full width, in light and dark, before it merges.
-
 ## The CLI
 
 ```
@@ -104,12 +96,3 @@ Each has an id, a level (fail or warn), a message and a repair line, printed one
 
 `text/fits` reads `scripts/widths.mjs`, a module whose default export is the data, so a bundler can put it into one file with the check. That file holds, for each face the renderer uses (sans, serif, hand) and each size, the advance of every printable ASCII character, measured once in a browser and committed, with the measurement method written at the top of `scripts/check.mjs`.
 
-## Builders return
-
-A PR whose title is a plain sentence describing the resulting state, and whose body is a claim table: one row per claim, with the test name or command that proves it and the file and line. Commits use the neutral identity and the fixed trailer:
-
-```
-git -c user.name="oficiallyAkshay" -c user.email="186180952+oficiallyAkshay@users.noreply.github.com" commit -m "..."
-```
-
-with the last line of every message `Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>`. `npm test` is green before the PR opens. A verifier who did not write the code confirms each claim before the conductor merges.

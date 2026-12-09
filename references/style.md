@@ -31,7 +31,7 @@ Work through these in order, before reaching for a style.
 
 ## Earning a new style
 
-Most products are neither a compatibility case nor a harbour. A receipts tool's own feeling is efficiency, structure and time back, not a harbour: its world is its own two app surfaces, an inbox list and a calendar month with the trip dates highlighted, in an interface register with one accent and no texture, not `chart`, and it should not default to `flat` either just because nothing else fits. A world like that is earned, not faked:
+Most products are neither a compatibility case nor a harbour, and such a product does not default to `flat` just because nothing else fits. Its world is earned, not faked:
 
 1. Propose the world in chat, in one sentence, and wait for the owner to accept it before drawing anything. For the receipts tool, that sentence was: its feeling is efficiency, structure and time back, so its world is the two app surfaces themselves, an inbox list and a calendar month with the trip dates highlighted, in an interface register with one accent and no texture. The owner accepted that world before anything was drawn.
 2. Make a hand-drawn reference for that world and get it accepted first, the same way `chart`'s reference (`examples/pierless/reference.svg`) was accepted before the renderer reproduced it.
