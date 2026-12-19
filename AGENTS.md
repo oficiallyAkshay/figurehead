@@ -1,5 +1,7 @@
 # AGENTS.md
 
+figurehead is frozen. It gets fixes only for the heroes it already draws; do not draw a new hero with it. A new README uses a screenshot of its site, readmerlin's screenshot hero.
+
 Skill path: `SKILL.md` at the repo root. Install with the skills CLI or copy the folder.
 
 Reference: [CONTRIBUTING](.github/CONTRIBUTING.md) holds the commands, what CI runs, what a change must satisfy, and how the pieces fit.

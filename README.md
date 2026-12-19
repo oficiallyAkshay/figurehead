@@ -1,5 +1,8 @@
 <h1 align="center">⚓ figurehead</h1>
 
+> [!IMPORTANT]
+> **figurehead is frozen.** It gets fixes only for the heroes it already draws. A new README should use a screenshot of its site instead: [readmerlin](https://github.com/oficiallyAkshay/readmerlin)'s screenshot hero.
+
 <p align="center">
   <b>Draws a README's hero from a committed spec, checked before it ships.</b>
 </p>

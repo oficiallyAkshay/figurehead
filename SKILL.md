@@ -1,6 +1,6 @@
 ---
 name: figurehead
-description: Draw the hero graphic at the top of a README for a skill, agent, plugin or MCP server repo, from the reader's chair rather than the builder's. Use when a README needs its opening picture, when an existing hero reads like an architecture diagram, or when readmerlin asks for the hero. Writes a concept statement first, then picks the shape, then renders an SVG from a committed spec.
+description: Frozen. Keeps the README heroes figurehead already draws: re-render or fix an existing `<name>.hero.json` beside its SVG. Do not use it for a new README or a new hero; a new README uses a screenshot of its site, readmerlin's screenshot hero.
 license: MIT
 compatibility: Node 20 or newer, nothing else
 metadata:
@@ -9,6 +9,8 @@ metadata:
 ---
 
 # figurehead
+
+**Frozen.** This skill gets fixes only for the heroes it already draws. Do not start a new hero with it: a new README uses a screenshot of its site, readmerlin's screenshot hero. The steps below are for an existing `<name>.hero.json` and its SVG.
 
 Draw the reader's day, not the system's parts.
 

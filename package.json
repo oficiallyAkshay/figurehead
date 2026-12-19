@@ -2,7 +2,7 @@
   "name": "figurehead",
   "version": "0.1.0",
   "private": true,
-  "description": "Draws the hero graphic at the top of a README from the reader's chair. An agent skill with a zero-dependency renderer.",
+  "description": "Frozen: fixes only for the heroes it already draws; a new README should use a screenshot of its site, readmerlin's screenshot hero. Draws the hero graphic at the top of a README from the reader's chair.",
   "license": "MIT",
   "type": "module",
   "engines": {

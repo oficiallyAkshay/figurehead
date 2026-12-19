@@ -2,7 +2,7 @@
 
 ## What figurehead is
 
-An agent skill. Not a package. Installed with `npx skills add oficiallyAkshay/figurehead`, which copies this folder. Its scripts run with `node` from wherever the folder landed and need nothing installed. There is no npm publish, no `bin`, no Action.
+Frozen: fixes only for the heroes it already draws; a new README uses a screenshot of its site, readmerlin's screenshot hero. An agent skill. Not a package. Installed with `npx skills add oficiallyAkshay/figurehead`, which copies this folder. Its scripts run with `node` from wherever the folder landed and need nothing installed. There is no npm publish, no `bin`, no Action.
 
 ## Layout
 
