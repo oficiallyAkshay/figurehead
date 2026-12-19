@@ -4,6 +4,8 @@ figurehead is an agent skill: the words in `SKILL.md` and `references/` are the 
 
 ## How it ships
 
+figurehead is frozen: it gets fixes only for the heroes it already draws, and a new README uses a screenshot of its site, readmerlin's screenshot hero. Install it only to re-render or fix one of those heroes. A change here keeps every committed example rebuilding byte for byte.
+
 figurehead is an agent skill, not a package. An agent finds a skill in its skills folder, so the skill folder is the whole product: this repository, copied.
 
 ```text
