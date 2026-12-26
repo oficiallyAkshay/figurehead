@@ -1,0 +1,18 @@
+{
+  "pathAllow": [
+    {
+      "glob": ".editorconfig",
+      "rules": [
+        "disallowed-file"
+      ],
+      "reason": "Editor settings for contributors; plain text with no private content."
+    },
+    {
+      "glob": ".pre-commit-config.yaml",
+      "rules": [
+        "disallowed-file"
+      ],
+      "reason": "The repository's own pre-commit hooks, named in CONTRIBUTING; plain config."
+    }
+  ]
+}
