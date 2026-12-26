@@ -8,6 +8,13 @@
   "engines": {
     "node": ">=20"
   },
+  "files": [
+    "SKILL.md",
+    "scripts",
+    "references",
+    "assets",
+    "examples"
+  ],
   "scripts": {
     "test": "node --test",
     "test:coverage": "mkdir -p coverage && node --test --experimental-test-coverage --test-coverage-include=scripts/** --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info test/*.test.mjs"
